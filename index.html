@@ -1,0 +1,734 @@
+<title>Ôn thi CTDL và giải thuật</title>
+<meta name="claude:search" content="Trang ôn tập tiếng Việt môn Cấu trúc dữ liệu và giải thuật: lý thuyết theo đề cương, mô phỏng từng bước sắp xếp, heap, BST, cây đỏ đen, bảng băm, đồ thị kèm mã giả và độ phức tạp, đề thi mẫu chấm điểm tự động.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap">
+<style>
+/* layout: rail trái theo lộ trình đề cương, cột nội dung; mô phỏng = sân khấu + mã giả */
+:root{--bg:#f4f6fb;--surface:#fff;--sunk:#eaeef7;--fg:#172033;--muted:#5b6580;--line:#d8deec;--accent:#2b50d8;--accent-soft:#e4eaff;
+--cmp:#ffb020;--swp:#f0506e;--ok:#19a974;--piv:#8b5cf6;--vis:#38a3e8;--red:#e0245e;--on:#fff;--code:#121a2e;--codefg:#dbe4ff;
+--body:'Be Vietnam Pro',system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,Menlo,monospace;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1424;--surface:#161e33;--sunk:#1e2842;--fg:#e8ecf8;--muted:#9aa5c4;--line:#2d3957;--accent:#7d9bff;--accent-soft:#22305c;--on:#0e1424;--code:#0a0f1d;--red:#ff5c8a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1424;--surface:#161e33;--sunk:#1e2842;--fg:#e8ecf8;--muted:#9aa5c4;--line:#2d3957;--accent:#7d9bff;--accent-soft:#22305c;--on:#0e1424;--code:#0a0f1d;--red:#ff5c8a;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.65 var(--body)}
+.app{display:grid;grid-template-columns:230px minmax(0,1fr);gap:28px;max-width:1280px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 60px}
+nav{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);align-self:start;max-height:calc(100vh - 24px);overflow:auto;display:flex;flex-direction:column;gap:2px}
+nav b{font-size:17px;line-height:1.3;margin-bottom:10px}
+nav small{color:var(--muted);font-weight:600;margin:12px 0 2px 10px}
+nav a{color:var(--fg);text-decoration:none;padding:6px 10px;border-radius:8px;font-size:14px}
+nav a:hover{background:var(--sunk)}nav a.on{background:var(--accent);color:var(--on);font-weight:600}
+main{min-width:0}
+h1{font-size:30px;font-weight:800;margin:4px 0 6px;line-height:1.25;text-wrap:balance}
+h2{font-size:20px;margin:34px 0 10px;text-wrap:balance}h3{font-size:16px;margin:18px 0 6px}
+.lead{color:var(--muted);max-width:70ch;margin:0 0 16px}
+p,li{max-width:78ch}ul,ol{padding-left:22px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0;margin:12px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}.grid>.card{margin:0}
+.tw{overflow-x:auto;margin:10px 0}
+table{border-collapse:collapse;font-size:14px;background:var(--surface);min-width:420px;width:100%}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;font-variant-numeric:tabular-nums}
+th{background:var(--sunk);font-weight:600}
+code,pre,.mono{font-family:var(--mono)}code{background:var(--sunk);padding:1px 5px;border-radius:5px;font-size:.9em}
+pre{background:var(--code);color:var(--codefg);padding:14px;border-radius:12px;overflow-x:auto;font-size:13px;line-height:1.6}
+pre code{background:none;padding:0}
+button,select,input,textarea{font:inherit;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 11px;min-width:0}
+button{cursor:pointer;font-weight:600}button:hover{border-color:var(--accent)}
+button.pri{background:var(--accent);border-color:var(--accent);color:var(--on)}button.on{background:var(--accent-soft);border-color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+textarea{width:100%;font-family:var(--mono);font-size:13px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.note{background:var(--accent-soft);border-radius:10px;padding:10px 14px;margin:10px 0}
+/* player */
+.sim{background:var(--surface);border:1px solid var(--line);border-radius:16px;margin:14px 0;overflow:hidden}
+.sim>header{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.sim h3{margin:0}
+.sim .body{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}
+.stage{padding:14px;min-width:0;display:flex;flex-direction:column;gap:14px}
+.side{border-left:1px solid var(--line);min-width:0;display:flex;flex-direction:column}
+.pc{background:var(--code);color:var(--codefg);font:12.5px/1.75 var(--mono);padding:10px 0;overflow-x:auto;flex:1}
+.pc div{white-space:pre;padding:0 14px}.pc div.hl{background:var(--cmp);color:#1b1400;font-weight:700}
+.vars{padding:10px 14px;font:13px var(--mono);display:flex;flex-wrap:wrap;gap:6px}
+.vars span{background:var(--sunk);border-radius:6px;padding:2px 8px}
+.msg{background:var(--accent-soft);padding:10px 16px;font-weight:500;min-height:54px}
+.ctl{padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:1px solid var(--line)}
+.ctl input[type=range]{padding:0;accent-color:var(--accent)}
+.vlabel{font-size:12px;color:var(--muted);font-weight:600;margin-bottom:4px}
+.arr{display:flex;flex-wrap:wrap;gap:4px;align-items:flex-end}
+.cell{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:32px}
+.cell .v{border:1.5px solid var(--line);border-radius:7px;min-width:32px;height:34px;display:grid;place-items:center;font:600 14px var(--mono);padding:0 5px;background:var(--surface);transition:background .2s}
+.cell .i{font:10px var(--mono);color:var(--muted)}.cell .p{font:700 11px var(--mono);color:var(--accent);min-height:15px;white-space:nowrap}
+.bars{display:flex;gap:3px;align-items:flex-end;height:150px}
+.bars i{flex:1;max-width:36px;background:var(--line);border-radius:4px 4px 0 0;transition:height .2s,background .2s}
+.cell .v.cmp,.bars i.cmp,.cmp-b{background:var(--cmp);color:#1b1400;border-color:var(--cmp)}
+.cell .v.swp,.bars i.swp,.swp-b{background:var(--swp);color:#fff;border-color:var(--swp)}
+.cell .v.ok,.bars i.ok,.ok-b{background:var(--ok);color:#fff;border-color:var(--ok)}
+.cell .v.piv,.bars i.piv,.piv-b{background:var(--piv);color:#fff;border-color:var(--piv)}
+.cell .v.vis,.bars i.vis,.vis-b{background:var(--vis);color:#04121f;border-color:var(--vis)}
+.cell .v.dim{opacity:.35}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted)}.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px}
+svg text{font-family:var(--mono);font-size:13px;font-weight:600;fill:var(--fg)}
+.nd circle{fill:var(--surface);stroke:var(--fg);stroke-width:1.5}
+.nd.cmp circle{fill:var(--cmp)}.nd.swp circle{fill:var(--swp)}.nd.ok circle{fill:var(--ok)}.nd.piv circle{fill:var(--piv)}.nd.vis circle{fill:var(--vis)}
+.nd.cmp text,.nd.vis text{fill:#1b1400}.nd.swp text,.nd.ok text,.nd.piv text{fill:#fff}
+.ed{stroke:var(--line);stroke-width:2.5;fill:none}.ed.red{stroke:var(--red);stroke-width:5}.ed.cmp{stroke:var(--cmp);stroke-width:5}.ed.ok{stroke:var(--ok);stroke-width:5}.ed.vis{stroke:var(--vis);stroke-width:4}.ed.dim{stroke-dasharray:4 5}
+.items{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font:13px var(--mono)}
+.items span{border:1.5px solid var(--line);border-radius:7px;padding:3px 9px;background:var(--surface)}
+.items span.cmp{background:var(--cmp);color:#1b1400}.items span.ok{background:var(--ok);color:#fff}.items span.swp{background:var(--swp);color:#fff}
+/* quiz */
+.q{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:12px 0;min-width:0}
+.q label{display:flex;gap:9px;padding:4px 8px;border-radius:7px;cursor:pointer;align-items:flex-start}.q label:hover{background:var(--sunk)}
+.q label input{margin-top:5px;accent-color:var(--accent)}
+.q.done label.right{background:color-mix(in srgb,var(--ok) 22%,transparent)}.q.done label.wrong{background:color-mix(in srgb,var(--swp) 22%,transparent)}
+.ex{margin-top:8px;border-top:1px dashed var(--line);padding-top:8px}
+details{margin:6px 0}summary{cursor:pointer;font-weight:600;color:var(--accent)}
+.badge{font-size:12px;font-weight:600;background:var(--sunk);border-radius:99px;padding:2px 10px}
+.timer{font:700 18px var(--mono)}
+.sorttbl td{font:13px var(--mono);padding:1px 10px;text-align:right;border-width:0 1px}.sorttbl{min-width:0;width:auto}
+.sorttbl select{font-size:12px;padding:3px}
+.check label{display:flex;gap:9px;align-items:flex-start;padding:3px 0}
+@media (max-width:980px){.sim .body{grid-template-columns:minmax(0,1fr)}.side{border-left:0;border-top:1px solid var(--line)}}
+@media (max-width:760px){.app{grid-template-columns:minmax(0,1fr);gap:8px}nav{position:static;flex-direction:row;flex-wrap:wrap;max-height:none;gap:5px}nav b{width:100%;margin:0}nav small{display:none}nav a{background:var(--surface);border:1px solid var(--line);font-size:13px;padding:4px 9px}h1{font-size:24px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<div class="app"><nav id="nav"></nav><main id="main"></main></div>
+<script>
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const el=(tag,attrs={},html)=>{const e=document.createElement(tag);for(const k in attrs)k==='class'?e.className=attrs[k]:e.setAttribute(k,attrs[k]);if(html!=null)e.innerHTML=html;return e};
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const store={get(k,d){try{const v=localStorage.getItem('dsa.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('dsa.'+k,JSON.stringify(v))}catch(e){}}};
+const table=(head,rows)=>`<div class="tw"><table><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>`;
+const nums=s=>String(s).split(/[\s,;]+/).filter(x=>x!=='').map(Number).filter(x=>Number.isFinite(x));
+
+/* ---------- vẽ một khung hình ---------- */
+function drawBlock(b){
+  const w=el('div');if(b.label)w.append(el('div',{class:'vlabel'},b.label));
+  if(b.type==='array'){
+    if(b.bars){const m=Math.max(1,...b.data.map(x=>Math.abs(x)||0));
+      w.append(el('div',{class:'bars'},b.data.map((x,i)=>`<i class="${b.marks?.[i]||''}" style="height:${Math.max(4,Math.abs(x)/m*100)}%"></i>`).join('')))}
+    w.append(el('div',{class:'arr'},b.data.map((x,i)=>`<div class="cell"><span class="i">${i+(b.base||0)}</span><span class="v ${b.marks?.[i]||''}">${x==null?'':esc(x)}</span><span class="p">${b.ptr?.[i]?.join(',')||''}</span></div>`).join('')));
+  } else if(b.type==='items'){
+    w.append(el('div',{class:'items'},b.items.length?b.items.map(x=>typeof x==='object'?`<span class="${x.c||''}">${esc(x.t)}</span>`:`<span>${esc(x)}</span>`).join(b.sep||''):'<em>rỗng</em>'));
+  } else if(b.type==='table'){
+    w.insertAdjacentHTML('beforeend',table(b.head,b.rows));
+  } else if(b.type==='chains'){
+    w.append(el('div',{},b.rows.map((r,i)=>`<div class="items" style="margin:3px 0"><span class="${b.hl===i?'cmp':''}">${i}</span> → ${r.map(x=>`<span class="${x.c||''}">${x.t}</span>`).join(' → ')||'∅'}</div>`).join('')));
+  } else if(b.type==='graph'){
+    const R=b.r||17;const P=Object.fromEntries(b.nodes.map(n=>[n.id,n]));
+    let s=`<svg viewBox="0 0 ${b.w} ${b.h}" style="width:100%;max-width:${b.w}px;height:auto;display:block;margin:auto" role="img" aria-label="${esc(b.label||'sơ đồ')}">`;
+    const put=[];
+    const dirs=new Set(b.edges.map(e=>e.u+'>'+e.v));
+    for(const e of b.edges){const a=P[e.u],c=P[e.v];if(!a||!c)continue;const dx=c.x-a.x,dy=c.y-a.y,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L;
+      const off=b.directed&&dirs.has(e.v+'>'+e.u)?6:0,ox=-uy*off,oy=ux*off;
+      const x1=a.x+ox,y1=a.y+oy,x2=c.x+ox-(b.directed?ux*R:0),y2=c.y+oy-(b.directed?uy*R:0);
+      s+=`<line class="ed ${e.c||''}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+      if(b.directed)s+=`<path d="M${x2} ${y2}l${-ux*11-uy*6} ${-uy*11+ux*6}l${uy*12} ${-ux*12}z" style="fill:${e.c==='ok'?'var(--ok)':e.c==='cmp'?'var(--cmp)':'var(--muted)'}"/>`;
+      if(e.w!=null){let lx,ly;for(const t of [.4,.55,.3,.68,.22,.78]){lx=a.x+dx*t+ox-uy*11;ly=a.y+dy*t+oy+ux*11+4;if(b.nodes.every(n=>Math.hypot(n.x-lx,n.y-ly+4)>R+9)&&put.every(q=>Math.hypot(q[0]-lx,q[1]-ly)>17))break}put.push([lx,ly]);s+=`<text x="${lx}" y="${ly}" text-anchor="middle">${e.w}</text>`}}
+    for(const n of b.nodes){s+=`<g class="nd ${n.c||''}"><circle cx="${n.x}" cy="${n.y}" r="${R}"/><text x="${n.x}" y="${n.y+4.5}" text-anchor="middle">${esc(n.t??n.id)}</text>${n.sub!=null?`<text x="${n.x}" y="${n.y+R+14}" text-anchor="middle" style="fill:var(--accent)">${esc(n.sub)}</text>`:''}</g>`}
+    w.insertAdjacentHTML('beforeend',s+'</svg>');
+  }
+  return w;
+}
+
+/* ---------- bộ phát: mỗi thuật toán trả về danh sách khung hình ---------- */
+let players=[];
+function Sim(host,cfg){
+  const root=el('section',{class:'sim',tabindex:'0'});host.append(root);
+  root.innerHTML=`<header><h3>${cfg.title}</h3>${cfg.desc?`<div style="color:var(--muted);font-size:13.5px">${cfg.desc}</div>`:''}<div class="row in"></div></header>
+  <div class="msg" aria-live="polite"></div><div class="body"><div class="stage"></div><div class="side"><div class="pc"></div><div class="vars"></div></div></div>
+  <div class="ctl"><button data-a="first" aria-label="Về đầu">⏮</button><button data-a="prev">◀ Lùi</button><button class="pri" data-a="play">▶ Chạy</button><button data-a="next">Tiến ▶</button><button data-a="last" aria-label="Đến cuối">⏭</button>
+  <input type="range" class="pos" min="0" value="0" style="flex:1;min-width:120px" aria-label="Bước"><span class="cnt mono"></span><label class="row">Tốc độ <input type="range" class="spd" min="1" max="10" value="4" style="width:90px"></label></div>
+  ${cfg.cx?`<details style="padding:0 16px 12px"><summary>Độ phức tạp và cần nhớ</summary>${cfg.cx}</details>`:''}`;
+  const inBox=$('.in',root),vals={};
+  for(const f of cfg.inputs||[]){
+    const lab=el('label',{class:'row',style:'gap:5px;font-size:13px;font-weight:600'+(f.wide?';flex:1 1 280px':'')},f.label||'');
+    let c;
+    if(f.type==='select'){c=el('select');c.innerHTML=f.options.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('')}
+    else{c=el('input',{type:'text'});if(f.wide)c.style.flex='1'}
+    c.value=f.value;c.dataset.k=f.k;lab.append(c);inBox.append(lab);vals[f.k]=c;
+    c.addEventListener('change',()=>{if(f.onchange)f.onchange(c.value,vals);run()});
+    c.addEventListener('keydown',e=>{if(e.key==='Enter')run()});
+  }
+  const go=el('button',{class:'pri'},'Mô phỏng');go.onclick=()=>run();if(cfg.inputs)inBox.append(go);
+  for(const p of cfg.presets||[]){const b=el('button',{},p[0]);b.onclick=()=>{for(const k in p[1]){vals[k].value=p[1][k]}run()};inBox.append(b)}
+  let frames=[],i=0,timer=null;
+  const stop=()=>{clearInterval(timer);timer=null;$('[data-a=play]',root).textContent='▶ Chạy'};
+  function show(n){
+    i=Math.max(0,Math.min(frames.length-1,n));const f=frames[i];if(!f)return;
+    $('.msg',root).innerHTML=f.msg;
+    const st=$('.stage',root);st.replaceChildren(...f.view.map(drawBlock));
+    if(cfg.legend)st.append(el('div',{class:'legend'},cfg.legend.map(l=>`<span><i class="${l[0]}-b"></i>${l[1]}</span>`).join('')));
+    const hl=[].concat(f.line??[]);$$('.pc div',root).forEach((d,k)=>d.classList.toggle('hl',hl.includes(k)));
+    $('.vars',root).innerHTML=Object.entries(f.vars||{}).map(([k,v])=>`<span>${k} = <b>${esc(v)}</b></span>`).join('');
+    $('.pos',root).value=i;$('.cnt',root).textContent=`${i+1}/${frames.length}`;
+  }
+  function run(){
+    stop();const v={};for(const k in vals)v[k]=vals[k].value;
+    let res;try{res=cfg.build(v)}catch(e){console.error(e);$('.msg',root).textContent='Không đọc được dữ liệu nhập: '+e.message;return}
+    frames=res.frames;$('.pc',root).innerHTML=res.code.map(l=>`<div>${esc(l)||' '}</div>`).join('');
+    $('.pos',root).max=Math.max(0,frames.length-1);show(0);
+  }
+  const act={first:()=>show(0),prev:()=>show(i-1),next:()=>show(i+1),last:()=>show(frames.length-1),
+    play:()=>{if(timer){stop();return}if(i>=frames.length-1)show(0);$('[data-a=play]',root).textContent='⏸ Dừng';
+      timer=setInterval(()=>{if(i>=frames.length-1)stop();else show(i+1)},1600/$('.spd',root).value)}};
+  $$('[data-a]',root).forEach(b=>b.onclick=()=>{if(b.dataset.a!=='play')stop();act[b.dataset.a]()});
+  $('.spd',root).oninput=()=>{if(timer){stop();act.play()}};
+  $('.pos',root).oninput=e=>{stop();show(+e.target.value)};
+  root.addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.key==='ArrowRight'){stop();act.next();e.preventDefault()}if(e.key==='ArrowLeft'){stop();act.prev();e.preventDefault()}});
+  players.push(stop);run();return root;
+}
+/* ---------- SẮP XẾP ---------- */
+const PRESETS_SORT=[['Ngẫu nhiên',()=>Array.from({length:10},()=>1+Math.floor(Math.random()*99))],['Đã sắp xếp',()=>[5,12,18,23,31,47,52,66,78,90]],['Sắp ngược',()=>[90,78,66,52,47,31,23,18,12,5]],['Gần sắp xếp',()=>[5,12,23,18,31,47,66,52,78,90]],['Ít khóa',()=>[3,1,2,3,1,2,3,1,2,1]],['Bằng nhau',()=>[7,7,7,7,7,7,7,7]]];
+function sortFrames(alg,a0){
+  const a=a0.slice(),F=[],n=a.length,done=new Set();let cmp=0,ex=0,acc=0;
+  const snap=(line,msg,marks={},ptr={},vars={},extra=[])=>{
+    const m={};done.forEach(i=>m[i]='ok');Object.assign(m,marks);
+    const view=[{type:'array',data:a.slice(),marks:m,ptr,bars:true,label:'a[]'},...extra];
+    F.push({line,msg,view,vars:{...vars,'so sánh':cmp,'đổi chỗ':ex,...(acc?{'ghi mảng':acc}:{})}})};
+  const P=o=>{const p={};for(const k in o){const i=o[k];if(i>=0&&i<a.length)(p[i]??=[]).push(k)}return p};
+  const swap=(i,j)=>{[a[i],a[j]]=[a[j],a[i]];ex++};
+  let code;
+  if(alg==='selection'){
+    code=['for i = 0 .. n-1:','    min = i','    for j = i+1 .. n-1:','        if a[j] < a[min]:','            min = j','    exch(a, i, min)'];
+    snap(0,'Mỗi lượt chọn phần tử nhỏ nhất của đoạn chưa sắp và đưa về vị trí i.');
+    for(let i=0;i<n;i++){let m=i;snap(1,`Lượt i=${i}: tạm coi a[${i}]=${a[i]} là nhỏ nhất.`,{[i]:'piv'},P({i,min:m}),{i,min:m});
+      for(let j=i+1;j<n;j++){cmp++;snap(3,`So sánh a[${j}]=${a[j]} với a[min]=${a[m]}`,{[j]:'cmp',[m]:'piv'},P({i,j,min:m}),{i,j,min:m});
+        if(a[j]<a[m]){m=j;snap(4,`${a[j]} nhỏ hơn → min = ${j}`,{[m]:'piv'},P({i,min:m}),{i,j,min:m})}}
+      swap(i,m);snap(5,`Đổi a[${i}] ↔ a[${m}]`,{[i]:'swp',[m]:'swp'},P({i,min:m}),{i,min:m});done.add(i)}
+  } else if(alg==='insertion'){
+    code=['for i = 1 .. n-1:','    for j = i; j > 0; j--:','        if a[j] < a[j-1]:','            exch(a, j, j-1)','        else break'];
+    snap(0,'Đoạn bên trái i luôn có thứ tự. Đẩy a[i] sang trái cho đến đúng chỗ.');
+    for(let i=1;i<n;i++){snap(0,`Lượt i=${i}: chèn ${a[i]}`,{[i]:'piv'},P({i}),{i});
+      for(let j=i;j>0;j--){cmp++;snap(2,`So sánh ${a[j]} < ${a[j-1]} ?`,{[j]:'cmp',[j-1]:'cmp'},P({i,j}),{i,j});
+        if(a[j]<a[j-1]){swap(j,j-1);snap(3,'Đúng → đổi chỗ, đi tiếp sang trái',{[j]:'swp',[j-1]:'swp'},P({i,j:j-1}),{i,j})}else{snap(4,'Không → dừng (đây là lý do mảng gần sắp chạy nhanh)',{[j]:'piv'},P({i,j}),{i,j});break}}}
+  } else if(alg==='merge'){
+    code=['sort(a, lo, hi):','    if hi <= lo: return','    mid = lo + (hi-lo)/2','    sort(a, lo, mid)','    sort(a, mid+1, hi)','    merge(a, lo, mid, hi)','merge: chép a[lo..hi] sang aux','    for k = lo .. hi:','        if   i > mid:        a[k] = aux[j++]','        elif j > hi:         a[k] = aux[i++]','        elif aux[j] < aux[i]: a[k] = aux[j++]','        else:                a[k] = aux[i++]   // bằng nhau: lấy bên trái → ổn định'];
+    const aux=new Array(n).fill(null);
+    const range=(lo,hi)=>{const m={};for(let k=0;k<n;k++)if(k<lo||k>hi)m[k]='dim';return m};
+    const axv=(marks={},ptr={})=>[{type:'array',data:aux.slice(),marks,ptr,label:'aux[] (bộ nhớ phụ Θ(n))'}];
+    snap(0,'Chia đôi đến khi còn 1 phần tử rồi trộn hai nửa đã sắp.');
+    const sort=(lo,hi,d)=>{if(hi<=lo)return;const mid=lo+((hi-lo)>>1);snap([2,3],`Chia [${lo}..${hi}] thành [${lo}..${mid}] và [${mid+1}..${hi}]`,range(lo,hi),P({lo,mid,hi}),{lo,mid,hi,'độ sâu':d});
+      sort(lo,mid,d+1);sort(mid+1,hi,d+1);
+      for(let k=lo;k<=hi;k++){aux[k]=a[k];acc++}let i=lo,j=mid+1;
+      snap(6,`merge(${lo}, ${mid}, ${hi}): chép sang aux`,range(lo,hi),{}, {lo,mid,hi},axv({},P({i,j})));
+      for(let k=lo;k<=hi;k++){let line,from;
+        if(i>mid){line=8;from=j++}else if(j>hi){line=9;from=i++}else{cmp++;if(aux[j]<aux[i]){line=10;from=j++}else{line=11;from=i++}}
+        a[k]=aux[from];acc++;snap(line,`a[${k}] ← aux[${from}] = ${aux[from]}`,{...range(lo,hi),[k]:'swp'},P({k}),{lo,hi,i,j,k},axv({[from]:'cmp'},P({i,j})))}
+      snap(5,`Đoạn [${lo}..${hi}] đã có thứ tự`,{...range(lo,hi),...Object.fromEntries([...Array(hi-lo+1)].map((_,t)=>[lo+t,'vis']))},{}, {lo,hi})};
+    sort(0,n-1,0);
+  } else if(alg==='quick'){
+    code=['sort(a, lo, hi):','    if hi <= lo: return','    j = partition(a, lo, hi)','    sort(a, lo, j-1); sort(a, j+1, hi)','partition: v = a[lo]; i = lo; j = hi+1','    loop:','        while a[++i] < v: if i == hi break','        while v < a[--j]: (dừng ở lo)','        if i >= j: break','        exch(a, i, j)','    exch(a, lo, j); return j'];
+    snap(0,'Phân hoạch quanh pivot v = a[lo] (không tráo ngẫu nhiên, đúng như đề yêu cầu chạy tay).');
+    let maxd=0;
+    const sort=(lo,hi,d)=>{if(hi<lo)return;if(hi===lo){done.add(lo);return}maxd=Math.max(maxd,d);
+      const v=a[lo];let i=lo,j=hi+1;const M=(x={})=>{const m={[lo]:'piv'};for(let k=0;k<n;k++)if((k<lo||k>hi)&&!done.has(k))m[k]='dim';return Object.assign(m,x)};
+      const V=()=>({lo,hi,v,i,j,'độ sâu':d});const pt=()=>P({lo,hi,i,j});
+      snap(4,`Phân hoạch [${lo}..${hi}] với v = ${v}`,M(),pt(),V());
+      for(;;){
+        for(;;){i++;cmp++;snap(6,`i chạy phải: a[${i}]=${a[i]} < ${v} ?`,M({[i]:'cmp'}),pt(),V());if(!(a[i]<v)||i===hi)break}
+        for(;;){j--;cmp++;snap(7,`j chạy trái: ${v} < a[${j}]=${a[j]} ?`,M({[j]:'cmp'}),pt(),V());if(!(v<a[j]))break}
+        if(i>=j){snap(8,'i và j đã gặp/vượt nhau → dừng',M(),pt(),V());break}
+        swap(i,j);snap(9,`Đổi a[${i}] ↔ a[${j}]`,M({[i]:'swp',[j]:'swp'}),pt(),V())}
+      swap(lo,j);done.add(j);snap(10,`Đưa pivot ${v} về vị trí cuối cùng ${j}`,{[j]:'ok'},P({lo,hi,j}),V());
+      sort(lo,j-1,d+1);sort(j+1,hi,d+1)};
+    sort(0,n-1,1);
+  } else {
+    code=['// 1) Xây max-heap (bottom-up)','for k = n/2 down to 1: sink(k, n)','// 2) Lấy max liên tiếp','while n > 1:','    exch(1, n--)','    sink(1, n)','sink(k, n):','    while 2k <= n:','        j = 2k; if j<n and a[j] < a[j+1]: j++','        if not a[k] < a[j]: break','        exch(k, j); k = j'];
+    let size=n;
+    const tree=m=>heapGraph(a,size,m,'Cây heap (chỉ số mảng bắt đầu từ 1)');
+    const hs=(line,msg,marks,vars)=>{const m={};done.forEach(i=>m[i]='ok');Object.assign(m,marks);F.push({line,msg,vars:{...vars,'so sánh':cmp,'đổi chỗ':ex},view:[{type:'array',data:a.slice(),marks:m,base:1,label:'a[1..n]'},tree(m)]})};
+    const sink=k=>{while(2*k<=size){let j=2*k;if(j<size){cmp++;hs(8,`Chọn con lớn hơn: ${a[j-1]} và ${a[j]}`,{[j-1]:'cmp',[j]:'cmp'},{k,j,n:size});if(a[j-1]<a[j])j++}
+      cmp++;hs(9,`So cha ${a[k-1]} với con ${a[j-1]}`,{[k-1]:'piv',[j-1]:'cmp'},{k,j,n:size});if(!(a[k-1]<a[j-1])){hs(9,'Cha không nhỏ hơn con → dừng',{[k-1]:'piv'},{k,n:size});break}
+      swap(k-1,j-1);hs(10,'Đổi cha với con, đi xuống',{[k-1]:'swp',[j-1]:'swp'},{k,j,n:size});k=j}};
+    hs(0,'Giai đoạn 1: biến mảng thành max-heap.',{}, {n});
+    for(let k=n>>1;k>=1;k--){hs(1,`sink(${k})`,{[k-1]:'piv'},{k,n});sink(k)}
+    while(size>1){swap(0,size-1);size--;done.add(size);hs(4,`Đưa max ${a[size]} về cuối, thu nhỏ heap còn ${size}`,{},{n:size});sink(1)}
+  }
+  for(let i=0;i<n;i++)done.add(i);
+  const last={line:[],msg:`Xong. ${cmp} phép so sánh, ${ex} phép đổi chỗ${acc?`, ${acc} lần ghi mảng`:''}.`,vars:{n,'so sánh':cmp,'đổi chỗ':ex},view:[{type:'array',data:a.slice(),marks:Object.fromEntries(a.map((_,i)=>[i,'ok'])),bars:true}]};
+  F.push(last);return {code,frames:F,cmp,ex};
+}
+function heapGraph(a,size,marks,label){
+  const n=a.length,depth=Math.floor(Math.log2(Math.max(1,n)))+1,w=Math.max(360,(1<<(depth-1))*40),h=depth*58;
+  const nodes=[],edges=[];
+  for(let k=1;k<=size;k++){const d=Math.floor(Math.log2(k)),pos=k-(1<<d);nodes.push({id:k,t:a[k-1],x:w*(pos+.5)/(1<<d),y:26+d*58,c:marks?.[k-1]||''});if(k>1)edges.push({u:k>>1,v:k})}
+  return {type:'graph',nodes,edges,w,h,label,r:16};
+}
+function simSort(host,alg,title,cx){
+  Sim(host,{title,cx,inputs:[{k:'a',label:'Mảng',value:alg==='heap'?'2, 8, 5, 3, 9, 1, 7, 6':'6, 2, 8, 4, 1, 7, 3, 5',wide:true}],
+   presets:PRESETS_SORT.map(p=>[p[0],{get a(){return p[1]().join(', ')}}]),
+   legend:[['cmp','đang so sánh'],['swp','đổi chỗ / ghi'],['piv','pivot / min / đang xét'],['ok','đã đúng vị trí']],
+   build:v=>{const a=nums(v.a).slice(0,20);if(a.length<2)throw Error('cần ít nhất 2 số (tối đa 20)');return sortFrames(alg,a)}});
+}
+
+/* ---------- TÌM KIẾM NHỊ PHÂN ---------- */
+function simBinary(host){
+  Sim(host,{title:'Tìm kiếm nhị phân',inputs:[{k:'a',label:'Mảng đã sắp',value:'2, 5, 8, 12, 16, 23, 38, 56, 72, 91',wide:true},{k:'x',label:'Khóa',value:'23'}],
+  cx:'<p>Tốt nhất Θ(1), tồi nhất ~log₂n lần so sánh, bộ nhớ Θ(1). Yêu cầu mảng đã sắp. Dùng <code>lo + (hi-lo)/2</code> để tránh tràn số.</p>',
+  build:v=>{const a=nums(v.a).sort((x,y)=>x-y),x=+v.x,F=[];const code=['lo = 0; hi = n-1','while lo <= hi:','    mid = lo + (hi-lo)/2','    if   x < a[mid]: hi = mid-1','    elif x > a[mid]: lo = mid+1','    else return mid','return -1'];
+   let lo=0,hi=a.length-1,c=0;const s=(line,msg,mid)=>{const m={},p={};a.forEach((_,i)=>{if(i<lo||i>hi)m[i]='dim'});for(const[k,i]of[['lo',lo],['hi',hi],['mid',mid]])if(i!=null&&i>=0&&i<a.length)(p[i]??=[]).push(k);if(mid!=null)m[mid]=a[mid]===x?'ok':'cmp';F.push({line,msg,vars:{x,lo,hi,mid:mid??'-','lần lặp':c},view:[{type:'array',data:a,marks:m,ptr:p}]})};
+   s(0,'Khóa (nếu có) luôn nằm trong [lo, hi].');
+   while(lo<=hi){const mid=lo+((hi-lo)>>1);c++;s(2,`Xét giữa: a[${mid}] = ${a[mid]}`,mid);if(x<a[mid]){hi=mid-1;s(3,`${x} < ${a[mid]} → bỏ nửa phải`)}else if(x>a[mid]){lo=mid+1;s(4,`${x} > ${a[mid]} → bỏ nửa trái`)}else{s(5,`Tìm thấy tại chỉ số ${mid} sau ${c} lần lặp`,mid);return{code,frames:F}}}
+   s(6,'lo > hi → không có trong mảng');return{code,frames:F}}});
+}
+
+/* ---------- STACK / QUEUE ---------- */
+function parseOps(s){return s.split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean).map(x=>{const[op,...r]=x.split(/\s+/);return[op.toLowerCase(),r.join(' ')]})}
+function simStackQueue(host){
+  Sim(host,{title:'Stack và Queue: hai cách cài đặt',desc:'Lệnh cách nhau bằng dấu phẩy: <code>push X</code> / <code>pop</code> cho stack, <code>enq X</code> / <code>deq</code> cho queue.',
+  inputs:[{k:'m',type:'select',label:'Cài đặt',value:'sa',options:[['sa','Stack – mảng co giãn'],['sl','Stack – danh sách liên kết'],['qc','Queue – mảng vòng'],['ql','Queue – danh sách liên kết']],onchange:(m,v)=>{v.o.value=m[0]==='s'?'push A, push B, push C, pop, push D, push E, push F, pop, pop, pop, pop':'enq A, enq B, enq C, deq, enq D, enq E, deq, enq F, deq, deq'}},{k:'o',label:'Lệnh',value:'push A, push B, push C, pop, push D, push E, push F, pop, pop, pop, pop',wide:true}],
+  cx:table(['Cài đặt','push/enqueue','pop/dequeue','Bộ nhớ'],[['Mảng co giãn','Θ(1) khấu hao, Θ(n) khi đổi cỡ','Θ(1) khấu hao','Θ(n), mảng đầy 25–100%'],['Danh sách liên kết','Θ(1) mọi trường hợp','Θ(1) mọi trường hợp','Θ(n), tốn thêm con trỏ mỗi nút']])+'<p>Gấp đôi khi đầy, giảm nửa khi còn ¼ (không phải ½, để tránh đổi cỡ liên tục). Queue bằng danh sách: thêm ở <b>last</b>, lấy ở <b>first</b>.</p>',
+  build:v=>{const F=[],m=v.m;let code;
+    if(m==='sa'){code=['push(x):','    if n == a.length: resize(2*a.length)','    a[n++] = x','pop():','    x = a[--n]; a[n] = null','    if n > 0 and n == a.length/4: resize(a.length/2)','    return x'];
+      let a=[null],n=0;const s=(line,msg,mk={})=>F.push({line,msg,vars:{n,'a.length':a.length},view:[{type:'array',data:a.slice(),marks:mk,ptr:{[n]:['n']},label:'a[] (đáy bên trái)'}]});
+      const rs=c=>{const b=new Array(c).fill(null);for(let i=0;i<n;i++)b[i]=a[i];a=b};
+      s(0,'Stack rỗng, LIFO: vào sau ra trước.');
+      for(const[o,x]of parseOps(v.o)){if(o==='push'){if(n===a.length){rs(2*n);s(1,`Mảng đầy → gấp đôi thành ${a.length} (tốn ${n} lần chép)`)}a[n++]=x;s(2,`push ${x}`,{[n-1]:'ok'})}else if(n){const y=a[--n];a[n]=null;s(4,`pop → ${y}`,{[n]:'swp'});if(n>0&&n===a.length/4){rs(a.length/2);s(5,`Chỉ còn ¼ → giảm còn ${a.length}`)}}else s(3,'Stack rỗng, không pop được')}
+    } else if(m==='qc'){code=['enqueue(x):','    if n == cap: đầy (hoặc resize)','    a[tail] = x; tail = (tail+1) % cap; n++','dequeue():','    x = a[head]; a[head] = null','    head = (head+1) % cap; n--'];
+      const cap=5,a=new Array(cap).fill(null);let h=0,t=0,n=0;const s=(line,msg,mk={})=>{const p={};(p[h]??=[]).push('head');(p[t]??=[]).push('tail');F.push({line,msg,vars:{head:h,tail:t,n,cap},view:[{type:'array',data:a.slice(),marks:mk,ptr:p,label:'mảng vòng, cap = 5'}]})};
+      s(0,'FIFO. Hai chỉ số head, tail quay vòng về đầu mảng để tái dùng ô đã trống.');
+      for(const[o,x]of parseOps(v.o)){if(o==='enq'){if(n===cap){s(1,`Queue đầy, không thêm được ${x}`);continue}const k=t;a[t]=x;t=(t+1)%cap;n++;s(2,`enqueue ${x} vào ô ${k}`,{[k]:'ok'})}else if(n){const k=h,y=a[h];a[h]=null;h=(h+1)%cap;n--;s(5,`dequeue → ${y}`,{[k]:'swp'})}else s(3,'Queue rỗng')}
+    } else {const st=m==='sl';code=st?['push(x):','    old = first','    first = new Node(x); first.next = old','pop():','    x = first.item; first = first.next','    return x']:['enqueue(x):','    old = last; last = new Node(x)','    if first == null: first = last else old.next = last','dequeue():','    x = first.item; first = first.next','    if first == null: last = null'];
+      let L=[];const s=(line,msg,hl=-1)=>F.push({line,msg,vars:{n:L.length,first:L[0]??'null',...(st?{}:{last:L[L.length-1]??'null'})},view:[{type:'items',label:'first → … → null',sep:' → ',items:L.map((t,i)=>({t,c:i===hl?'ok':''}))}]});
+      s(0,'Danh sách liên kết rỗng.');
+      for(const[o,x]of parseOps(v.o)){if(o==='push'&&st){L.unshift(x);s(2,`push ${x}: nút mới thành first`,0)}else if(o==='enq'&&!st){L.push(x);s(2,`enqueue ${x}: nối sau last`,L.length-1)}else if((o==='pop'&&st)||(o==='deq'&&!st)){if(!L.length){s(3,'Rỗng');continue}const y=L.shift();s(4,`Lấy first → ${y}`)}}
+    }
+    return{code,frames:F}}});
+}
+function simBrackets(host){
+  Sim(host,{title:'Ứng dụng stack: kiểm tra ngoặc (Câu 5 đề 2026)',inputs:[{k:'s',label:'Xâu',value:'{(()[])}',wide:true}],presets:[['()(()[])',{s:'()(()[])'}],['{()]',{s:'{()]'}],[')()',{s:')()'}],['(2)',{s:'(2)'}]],
+  cx:'<p>Thời gian Θ(n), bộ nhớ Θ(n) tồi nhất (toàn ngoặc mở).</p>',
+  build:v=>{const code=["for c in a:","    if   c == '(': push(')')","    elif c == '[': push(']')","    elif c == '{': push('}')","    elif stack rỗng or pop() != c: return false","return stack.isEmpty()"];const F=[],st=[],a=[...v.s];
+   const s=(line,msg,i)=>F.push({line,msg,vars:{i:i??'-'},view:[{type:'array',data:a,marks:i!=null?{[i]:'cmp'}:{}},{type:'items',label:'stack (đỉnh bên phải): các ngoặc đóng đang chờ',items:st.slice()}]});
+   s(0,'Gặp ngoặc mở thì đẩy ngoặc đóng tương ứng vào stack.');
+   for(let i=0;i<a.length;i++){const c=a[i],k='([{'.indexOf(c);if(k>=0){st.push(')]}'[k]);s(k+1,`Gặp '${c}' → push '${')]}'[k]}'`,i)}else{const t=st.pop();if(t!==c){s(4,t===undefined?`Gặp '${c}' nhưng stack rỗng → false`:`pop ra '${t}' ≠ '${c}' → false`,i);return{code,frames:F}}s(4,`'${c}' khớp với đỉnh stack`,i)}}
+   s(5,st.length?'Còn ngoặc chưa đóng → false':'Stack rỗng → true');return{code,frames:F}}});
+}
+
+/* ---------- UNION-FIND ---------- */
+function forest(par,marks={}){
+  const n=par.length,ch=par.map(()=>[]),roots=[];par.forEach((p,i)=>p===i?roots.push(i):ch[p].push(i));
+  const nodes=[],edges=[];let x=0,md=0;
+  const place=(u,d)=>{md=Math.max(md,d);let X;if(!ch[u].length){X=x*44+24;x++}else{const xs=ch[u].map(c=>{edges.push({u:c,v:u});return place(c,d+1)});X=(xs[0]+xs[xs.length-1])/2}nodes.push({id:u,x:X,y:24+d*56,c:marks[u]||''});return X};
+  roots.forEach(r=>place(r,0));
+  return{type:'graph',nodes,edges,directed:true,w:Math.max(200,x*44+8),h:md*56+52,r:15,label:'Rừng cây (mũi tên trỏ lên cha)'};
+}
+function simUF(host){
+  Sim(host,{title:'Union-Find: quick-find, quick-union, weighted',desc:'Mỗi cặp <code>p-q</code> là một lệnh union(p, q). n = 10.',
+  inputs:[{k:'m',type:'select',label:'Cách cài',value:'w',options:[['qf','Quick-find'],['qu','Quick-union'],['w','Weighted quick-union']]},{k:'o',label:'union',value:'4-3, 3-8, 6-5, 9-4, 2-1, 8-9, 5-0, 7-2, 6-1, 7-3',wide:true}],
+  presets:[['union(0,1..9): xấu cho quick-union',{o:'0-1,0-2,0-3,0-4,0-5,0-6,0-7,0-8,0-9'}]],
+  cx:table(['Cách cài','find','union','Ghi chú'],[['Quick-find','Θ(1)','Θ(n)','n lần union: Θ(n²)'],['Quick-union','Θ(n) tồi nhất','Θ(n) tồi nhất','cây có thể thành dây'],['Weighted','Θ(log n)','Θ(log n)','chiều cao ≤ log₂n']])+'<p>Weighted: gốc cây nhỏ trỏ vào gốc cây lớn. Bằng nhau thì gốc cây chứa q trỏ vào gốc cây chứa p.</p>',
+  build:v=>{const n=10,id=[...Array(n).keys()],sz=Array(n).fill(1),F=[],m=v.m;
+   const code=m==='qf'?['find(p): return leader[p]','union(p, q):','    P = leader[p]; Q = leader[q]','    for i in 0..n-1:','        if leader[i] == P: leader[i] = Q']:m==='qu'?['find(p):','    while p != parent[p]: p = parent[p]','    return p','union(p, q):','    i = find(p); j = find(q)','    if i != j: parent[i] = j']:['find(p):','    while p != parent[p]: p = parent[p]','union(p, q):','    i = find(p); j = find(q); if i == j: return','    if size[i] < size[j]: parent[i] = j; size[j] += size[i]','    else:                 parent[j] = i; size[i] += size[j]'];
+   const s=(line,msg,mk={})=>{const par=m==='qf'?id.map((l,i)=>l):id;const vw=[{type:'array',data:id.slice(),marks:mk,label:m==='qf'?'leader[]':'parent[]'}];if(m==='w')vw.push({type:'array',data:sz.slice(),label:'size[] (chỉ đúng ở gốc)'});vw.push(forest(par,mk));F.push({line,msg,view:vw,vars:{'số tập':id.filter((p,i)=>p===i).length}})};
+   const find=p=>{while(p!==id[p])p=id[p];return p};
+   s(0,'Ban đầu mỗi phần tử là một tập riêng.');
+   for(const tok of v.o.split(/[,;]+/)){const [p,q]=tok.split('-').map(Number);if(!(p>=0&&p<n&&q>=0&&q<n))continue;
+    if(m==='qf'){const P=id[p],Q=id[q];s(2,`union(${p}, ${q}): leader là ${P} và ${Q}`,{[p]:'cmp',[q]:'cmp'});if(P===Q)continue;const mk={};for(let i=0;i<n;i++)if(id[i]===P){id[i]=Q;mk[i]='swp'}s(4,`Đổi mọi leader ${P} thành ${Q}`,mk)}
+    else{const i=find(p),j=find(q);s(m==='qu'?4:3,`union(${p}, ${q}): gốc là ${i} và ${j}`,{[p]:'cmp',[q]:'cmp',[i]:'piv',[j]:'piv'});if(i===j){s(m==='qu'?5:3,'Đã cùng tập, không làm gì',{[i]:'piv'});continue}
+      if(m==='qu'){id[i]=j;s(5,`parent[${i}] = ${j}`,{[i]:'swp',[j]:'piv'})}else if(sz[i]<sz[j]){id[i]=j;sz[j]+=sz[i];s(4,`Cây ${i} nhỏ hơn → parent[${i}] = ${j}`,{[i]:'swp',[j]:'piv'})}else{id[j]=i;sz[i]+=sz[j];s(5,`parent[${j}] = ${i}`,{[j]:'swp',[i]:'piv'})}}}
+   return{code,frames:F}}});
+}
+
+/* ---------- HEAP / PRIORITY QUEUE ---------- */
+function simHeap(host){
+  Sim(host,{title:'Max-heap: insert (swim) và delMax (sink)',desc:'Lệnh: số để chèn, <code>x</code> để delMax.',
+  inputs:[{k:'o',label:'Lệnh',value:'1 3 10 9 6 7 4 5 2 8 x x x x',wide:true}],presets:[['Đề 2026: chèn 79',{o:'90 80 70 60 25 65 35 30 40 10 20 79'}],['COS226: delMax',{o:'80 75 70 10 55 65 40 5 0 20 30 60 50 x'}]],
+  cx:table(['Cách cài PQ','insert','delMax','max'],[['Mảng không sắp','1','n','n'],['Mảng có sắp','n','1','1'],['Binary heap','log n','log n','1']])+'<p>pq[1..n]: cha của k là k/2, con là 2k và 2k+1. swim ≤ log₂n so sánh, sink ≤ 2log₂n so sánh. Dựng heap bottom-up &lt; 2n so sánh.</p>',
+  build:v=>{const code=['insert(x): pq[++n] = x; swim(n)','swim(k):','    while k > 1 and pq[k/2] < pq[k]:','        exch(k/2, k); k = k/2','delMax(): max = pq[1]; exch(1, n--); sink(1)','sink(k):','    while 2k <= n:','        j = con lớn hơn trong 2k, 2k+1','        if not pq[k] < pq[j]: break','        exch(k, j); k = j'];
+   const a=[],F=[];let cmp=0;const s=(line,msg,mk={})=>F.push({line,msg,vars:{n:a.length,'so sánh':cmp},view:[heapGraph(a.length?a:[0],a.length,mk,'Cây'),{type:'array',data:a.slice(),marks:mk,base:1,label:'pq[1..n]'}]});
+   const sw=(i,j)=>{[a[i-1],a[j-1]]=[a[j-1],a[i-1]]};
+   s(0,'Heap rỗng. Tính chất: cha ≥ con.');
+   for(const t of v.o.trim().split(/[\s,]+/).slice(0,40)){
+    if(t==='x'){if(!a.length)continue;const max=a[0];sw(1,a.length);s(4,`delMax: đổi max ${max} xuống cuối`,{0:'swp',[a.length-1]:'swp'});a.pop();s(4,`Bỏ ${max}, bắt đầu sink(1)`,{0:'piv'});let k=1;
+      while(2*k<=a.length){let j=2*k;if(j<a.length){cmp++;s(7,`So hai con ${a[j-1]} và ${a[j]}`,{[j-1]:'cmp',[j]:'cmp'});if(a[j-1]<a[j])j++}cmp++;s(8,`So ${a[k-1]} với con lớn ${a[j-1]}`,{[k-1]:'piv',[j-1]:'cmp'});if(!(a[k-1]<a[j-1]))break;sw(k,j);s(9,'Đổi xuống',{[k-1]:'swp',[j-1]:'swp'});k=j}
+      s(4,`Xong delMax, trả về ${max}`)}
+    else{const x=+t;if(!Number.isFinite(x))continue;a.push(x);let k=a.length;s(0,`insert ${x} vào cuối (vị trí ${k})`,{[k-1]:'piv'});
+      while(k>1){cmp++;const p=k>>1;s(2,`So với cha: ${a[p-1]} < ${a[k-1]} ?`,{[p-1]:'cmp',[k-1]:'piv'});if(!(a[p-1]<a[k-1]))break;sw(p,k);s(3,'Đổi lên',{[p-1]:'swp',[k-1]:'swp'});k=p}
+      s(0,`Đã chèn ${x}`,{[k-1]:'ok'})}}
+   return{code,frames:F}}});
+}
+/* ---------- BST và cây đỏ đen ---------- */
+function treeView(root,marks={},label,rb){
+  const nodes=[],edges=[];let x=0,md=0;
+  const go=(h,d)=>{if(!h)return;go(h.l,d+1);const me={id:h.id,t:h.k,x:x++*36+22,y:24+d*54,c:marks[h.id]||''};nodes.push(me);md=Math.max(md,d);go(h.r,d+1);for(const c of[h.l,h.r])if(c)edges.push({u:h.id,v:c.id,c:rb&&c.red?'red':''})};
+  go(root,0);return{type:'graph',nodes,edges,w:Math.max(220,x*36+10),h:md*54+52,r:16,label};
+}
+const heightOf=h=>h?1+Math.max(heightOf(h.l),heightOf(h.r)):0;
+function simBST(host){
+  Sim(host,{title:'Cây tìm kiếm nhị phân: insert, search, delete',desc:'Lệnh: số để chèn, <code>s5</code> tìm 5, <code>d5</code> xóa 5 (Hibbard).',
+  inputs:[{k:'o',label:'Lệnh',value:'1 3 10 9 6 7 4 5 2 8 s7 d3 d5 d7 d9',wide:true}],presets:[['Cân đối',{o:'50 30 70 20 40 60 80 s60 d30 d50'}],['Chèn tăng dần (suy biến)',{o:'1 2 3 4 5 6 7 s7'}]],
+  cx:table(['Thao tác','Trung bình (khóa ngẫu nhiên)','Tồi nhất'],[['search / insert','~1.39 log₂n so sánh','n'],['delete (Hibbard)','√n sau nhiều lần xóa','n'],['min, max, floor, rank, select','h','n'],['duyệt inorder (ra thứ tự tăng)','n','n']]),
+  build:v=>{const code=['put(x, key):','    if x == null: return new Node(key)','    if key < x.key: x.left  = put(x.left, key)','    elif key > x.key: x.right = put(x.right, key)','    return x','get: đi trái/phải cho đến khi gặp key hoặc null','delete(x, key):','    tìm x chứa key','    nếu thiếu 1 con: trả về con còn lại','    nếu đủ 2 con: thay x bằng min(x.right),','        rồi deleteMin(x.right)'];
+   let root=null,id=0;const F=[];const s=(line,msg,mk={})=>F.push({line,msg,vars:{'chiều cao (số mức)':heightOf(root)},view:[treeView(root,mk,'BST')]});
+   s(0,'Cây rỗng. Trái nhỏ hơn gốc, phải lớn hơn gốc.');
+   for(const t of v.o.trim().split(/[\s,]+/).slice(0,40)){const m=t.match(/^([sd]?)(-?\d+)$/i);if(!m)continue;const op=m[1].toLowerCase(),k=+m[2];
+    let h=root,p=null,path={};const what=op==='s'?'Tìm':op==='d'?'Xóa':'Chèn';
+    while(h&&h.k!==k){path[h.id]='vis';s(op==='s'?5:op==='d'?7:k<h.k?2:3,`${what} ${k}: ${k} ${k<h.k?'<':'>'} ${h.k} → đi ${k<h.k?'trái':'phải'}`,{...path,[h.id]:'cmp'});p=h;h=k<h.k?h.l:h.r}
+    const link=c=>{if(!p)root=c;else if(p.l===h)p.l=c;else p.r=c};
+    if(op==='s'){h?s(5,`Tìm thấy ${k}`,{...path,[h.id]:'ok'}):s(5,`Gặp null: không có ${k}`,path)}
+    else if(op===''){if(h)s(4,`${k} đã có, chỉ cập nhật giá trị`,{[h.id]:'ok'});else{const nn={k,id:++id};if(!p)root=nn;else if(k<p.k)p.l=nn;else p.r=nn;s(1,`Gặp null → tạo nút ${k}`,{...path,[nn.id]:'ok'})}}
+    else{if(!h){s(7,`Không có ${k}`,path);continue}s(7,`Đã thấy ${k}`,{[h.id]:'swp'});
+      if(!h.l||!h.r){link(h.l||h.r||null);s(8,`Nối cha thẳng xuống con còn lại`)}
+      else{let q=h,mn=h.r;while(mn.l){q=mn;mn=mn.l}s(9,`Hai con: successor là ${mn.k}`,{[h.id]:'swp',[mn.id]:'cmp'});if(q!==h){q.l=mn.r||null;mn.r=h.r}mn.l=h.l;link(mn);s(10,`${mn.k} thế chỗ ${k}`,{[mn.id]:'ok'})}}}
+   return{code,frames:F}}});
+}
+function simRB(host){
+  Sim(host,{title:'Cây đỏ đen nghiêng trái (LLRB): chèn',desc:'Cạnh đỏ = hai nút thuộc cùng một 3-node của cây 2-3.',
+  inputs:[{k:'o',label:'Khóa chèn',value:'S E A R C H X M P L',wide:true}],presets:[['1..10 tăng dần',{o:'1 2 3 4 5 6 7 8 9 10'}],['Chèn 18 (đề f24)',{o:'30 20 50 13 25 45 57 10 17 52 9 14 18'}]],
+  cx:'<p>Bất biến: không nút nào có 2 link đỏ; link đỏ nghiêng trái; mọi đường từ gốc đến null có cùng số link đen. Chiều cao ≤ 2log₂n nên search/insert Θ(log n) <b>trong trường hợp tồi nhất</b>.</p>',
+  build:v=>{const code=['put(h, key):','    if h == null: return new Node(key, RED)','    đệ quy xuống trái hoặc phải','    if đỏ(h.right) and !đỏ(h.left):     h = rotateLeft(h)','    if đỏ(h.left) and đỏ(h.left.left):  h = rotateRight(h)','    if đỏ(h.left) and đỏ(h.right):      flipColors(h)','    return h','cuối cùng: root.color = BLACK'];
+   let root=null,id=0;const F=[],red=h=>!!h&&h.red;const s=(line,msg,mk={})=>F.push({line,msg,vars:{'chiều cao (số mức)':heightOf(root)},view:[treeView(root,mk,'LLRB',true)]});
+   const num=x=>x!==''&&!isNaN(+x)?+x:x;
+   s(0,'Nút mới luôn màu đỏ, sau đó sửa trên đường đi lên.');
+   for(const tok of v.o.trim().split(/[\s,]+/).slice(0,30)){const k=num(tok);
+    const put=(h,set)=>{if(!h){const n={k,id:++id,red:true};set(n);s(1,`Chèn ${k} (đỏ)`,{[n.id]:'ok'});return n}
+      set(h);if(k<h.k)put(h.l,c=>h.l=c);else if(k>h.k)put(h.r,c=>h.r=c);else return h;
+      if(red(h.r)&&!red(h.l)){s(3,`Link đỏ nghiêng phải ở ${h.k} → rotateLeft(${h.k})`,{[h.id]:'swp',[h.r.id]:'cmp'});const x=h.r;h.r=x.l;x.l=h;x.red=h.red;h.red=true;h=x;set(h);s(3,'Sau khi xoay trái',{[h.id]:'ok'})}
+      if(red(h.l)&&red(h.l.l)){s(4,`Hai link đỏ liên tiếp → rotateRight(${h.k})`,{[h.id]:'swp',[h.l.id]:'cmp'});const x=h.l;h.l=x.r;x.r=h;x.red=h.red;h.red=true;h=x;set(h);s(4,'Sau khi xoay phải',{[h.id]:'ok'})}
+      if(red(h.l)&&red(h.r)){s(5,`Hai con đều đỏ (4-node) → flipColors(${h.k})`,{[h.id]:'piv'});h.red=true;h.l.red=h.r.red=false;s(5,'Sau khi đổi màu: khóa giữa đẩy lên cha',{[h.id]:'piv'})}
+      return h};
+    put(root,c=>root=c);if(red(root)){root.red=false;s(7,'Gốc luôn đen',{[root.id]:'ok'})}}
+   return{code,frames:F}}});
+}
+
+/* ---------- BẢNG BĂM ---------- */
+function simHash(host){
+  Sim(host,{title:'Bảng băm: separate chaining và linear probing',desc:'h(k) = k mod M. Lệnh: số để chèn, <code>s6</code> để tìm 6.',
+  inputs:[{k:'t',type:'select',label:'Kiểu',value:'lp',options:[['lp','Linear probing'],['sc','Separate chaining']]},{k:'M',label:'M',value:'17'},{k:'o',label:'Lệnh',value:'3 13 6 7 23 16 33 s6 s33 s40',wide:true}],
+  presets:[['Nhiều va chạm',{M:'11',o:'11 22 33 1 2 44 12 s44 s55'}]],
+  cx:table(['Phương pháp','Giữ tỉ lệ α = n/M','search/insert kỳ vọng','Tồi nhất'],[['Separate chaining','α ≈ 2–8 (resize khi ≥ 8)','Θ(1 + α)','Θ(n)'],['Linear probing','α ≤ ½ (gấp đôi khi ½, giảm khi ⅛)','trúng ~½(1+1/(1−α)), trượt ~½(1+1/(1−α)²)','Θ(n)']])+'<p>Bảng băm <b>không</b> hỗ trợ thao tác có thứ tự (min, floor, rank). Cần thứ tự hoặc đảm bảo tồi nhất → cây cân bằng.</p>',
+  build:v=>{const M=Math.max(2,Math.min(31,+v.M||17)),lp=v.t==='lp',F=[],keys=Array(M).fill(null),ch=[...Array(M)].map(()=>[]);let n=0,pr=0;
+   const code=lp?['i = hash(k)','while keys[i] != null:','    if keys[i] == k: trúng','    i = (i+1) % M','keys[i] = k   (hoặc: không tìm thấy)']:['i = hash(k)','duyệt danh sách st[i]:','    nếu gặp k: trúng','không gặp: chèn vào đầu danh sách (hoặc: không có)'];
+   const s=(line,msg,hl,mk={})=>F.push({line,msg,vars:{n,M,'α':(n/M).toFixed(2),'số lần dò':pr},view:[lp?{type:'array',data:keys.slice(),marks:mk,label:'keys[]'}:{type:'chains',hl,rows:ch.map((c,i)=>c.map((t,j)=>({t,c:mk[i+'.'+j]||''})))}]});
+   s(0,'Bảng rỗng.');
+   for(const t of v.o.trim().split(/[\s,]+/).slice(0,40)){const m=t.match(/^(s?)(\d+)$/i);if(!m)continue;const find=!!m[1],k=+m[2];let i=k%M;s(0,`${find?'Tìm':'Chèn'} ${k}: hash = ${k} mod ${M} = ${i}`,i,lp?{[i]:'piv'}:{});
+    if(lp){let steps=0,found=false;while(keys[i]!=null&&steps<M){pr++;steps++;if(keys[i]===k){found=true;s(2,`Trúng ${k} tại ô ${i}`,i,{[i]:'ok'});break}s(3,`Ô ${i} chứa ${keys[i]} → dò ô kế`,i,{[i]:'cmp'});i=(i+1)%M}
+      if(found)continue;if(find)s(4,`Gặp ô trống ${i}: không có ${k}`,i,{[i]:'swp'});else if(n>=M-1)s(4,'Bảng gần đầy: cần resize (mô phỏng dừng chèn)',i);else{keys[i]=k;n++;s(4,`Đặt ${k} vào ô ${i}`,i,{[i]:'ok'})}}
+    else{let j=ch[i].indexOf(k);for(let q=0;q<(j<0?ch[i].length:j+1);q++){pr++;s(2,`So với ${ch[i][q]}`,i,{[i+'.'+q]:ch[i][q]===k?'ok':'cmp'})}if(j>=0)continue;if(find)s(3,`Hết danh sách: không có ${k}`,i);else{ch[i].unshift(k);n++;s(3,`Thêm ${k} vào đầu danh sách ${i}`,i,{[i+'.0']:'ok'})}}}
+   return{code,frames:F}}});
+}
+
+/* ---------- ĐỒ THỊ ---------- */
+function parseGraph(s){
+  const E=[],ids=new Set();
+  for(const t of s.split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean)){const m=t.match(/^(\w+)\s*-\s*(\w+)(?:\s*:\s*(-?[\d.]+))?$/);if(m){E.push({u:m[1],v:m[2],w:m[3]!=null?+m[3]:1});ids.add(m[1]);ids.add(m[2])}else if(/^\w+$/.test(t))ids.add(t);else throw Error(`"${t}" phải có dạng u-v hoặc u-v:trọng_số`)}
+  const V=[...ids].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));if(!V.length||V.length>16)throw Error('cần 1 đến 16 đỉnh');return{V,E};
+}
+function layout(V,E){
+  const n=V.length,W=520,H=340,p=V.map((_,i)=>({x:Math.cos(2*Math.PI*i/n-2.6)*140,y:Math.sin(2*Math.PI*i/n-2.6)*140})),ix=Object.fromEntries(V.map((v,i)=>[v,i]));
+  for(let it=0;it<300;it++){const d=p.map(()=>({x:0,y:0}));
+    for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(i!==j){const dx=p[i].x-p[j].x,dy=p[i].y-p[j].y,L2=Math.max(100,dx*dx+dy*dy);d[i].x+=dx*5000/L2;d[i].y+=dy*5000/L2}
+    for(const e of E){const i=ix[e.u],j=ix[e.v],dx=p[j].x-p[i].x,dy=p[j].y-p[i].y,L=Math.hypot(dx,dy)||1,f=(L-100)*.06;d[i].x+=dx/L*f;d[i].y+=dy/L*f;d[j].x-=dx/L*f;d[j].y-=dy/L*f}
+    const t=12*(1-it/300)+.5;p.forEach((q,i)=>{const dx=d[i].x-q.x*.01,dy=d[i].y-q.y*.01,L=Math.hypot(dx,dy)||1;q.x+=dx/L*Math.min(L,t);q.y+=dy/L*Math.min(L,t)})}
+  const xs=p.map(q=>q.x),ys=p.map(q=>q.y),mx=Math.min(...xs),my=Math.min(...ys),sx=(W-60)/(Math.max(...xs)-mx||1),sy=(H-70)/(Math.max(...ys)-my||1);
+  return{W,H,pos:Object.fromEntries(V.map((v,i)=>[v,{x:30+(p[i].x-mx)*sx,y:25+(p[i].y-my)*sy}]))};
+}
+const GCODE={
+ dfs:['dfs(v):','    marked[v] = true','    for w in adj[v]:','        if !marked[w]:','            edgeTo[w] = v','            dfs(w)'],
+ bfs:['q.enqueue(s); marked[s] = true; dist[s] = 0','while q không rỗng:','    v = q.dequeue()','    for w in adj[v]:','        if !marked[w]:','            marked[w]=true; edgeTo[w]=v','            dist[w]=dist[v]+1; q.enqueue(w)'],
+ cc:['count = 0','for s in mọi đỉnh:','    if !marked[s]:','        dfs(s)   // gán id[v] = count','        count++'],
+ topo:['for s chưa thăm: dfs(s)','dfs(v):','    marked[v] = true; onStack[v] = true','    for w in adj[v]:','        if onStack[w]: CÓ CHU TRÌNH','        elif !marked[w]: dfs(w)','    onStack[v] = false; post.push(v)','thứ tự tô pô = ngược postorder'],
+ kahn:['tính indegree[] ; q = các đỉnh bậc vào 0','while q không rỗng:','    v = q.dequeue(); order.add(v)','    for w in adj[v]:','        if --indegree[w] == 0: q.enqueue(w)','nếu order thiếu đỉnh → có chu trình'],
+ kruskal:['sắp cạnh tăng dần theo trọng số','uf = new UF(V)','for e = v-w:','    if uf.connected(v, w): bỏ','    uf.union(v, w); mst.add(e)','    if mst.size == V-1: break'],
+ prim:['visit(s)   // marked, đưa cạnh kề vào minPQ','while pq không rỗng và mst.size < V-1:','    e = pq.delMin()','    if cả hai đầu đã marked: bỏ (lazy)','    mst.add(e)','    visit(đầu chưa marked)'],
+ dijkstra:['dist[*] = ∞; dist[s] = 0; pq.insert(s, 0)','while pq không rỗng:','    v = pq.delMin()','    for e = v→w:          // relax','        if dist[w] > dist[v] + e.weight:','            dist[w] = dist[v] + e.weight; edgeTo[w] = e','            pq.insert hoặc decreaseKey(w, dist[w])'],
+ dag:['order = topological(G)','dist[*] = ∞; dist[s] = 0','for v theo order:','    for e = v→w:          // relax','        if dist[w] > dist[v] + e.weight:','            dist[w] = dist[v] + e.weight; edgeTo[w] = e'],
+ bf:['dist[*] = ∞; dist[s] = 0','for pass = 1 .. V-1:','    for mọi cạnh e = v→w:','        if dist[w] > dist[v] + e.weight:  // relax','            dist[w] = ...; edgeTo[w] = e','    nếu pass này không đổi gì: dừng','còn relax được ở pass V → có chu trình âm']};
+function graphFrames(alg,text,src){
+  const {V,E}=parseGraph(text),dir=['topo','kahn','dijkstra','dag','bf'].includes(alg),weighted=['kruskal','prim','dijkstra','dag','bf'].includes(alg);
+  const {W,H,pos}=layout(V,E),adj=Object.fromEntries(V.map(v=>[v,[]]));
+  E.forEach((e,i)=>{adj[e.u].push({w:e.v,i,c:e.w});if(!dir)adj[e.v].push({w:e.u,i,c:e.w})});
+  const s=adj[src]?src:V[0],F=[],nc={},ec={},sub={},INF=Infinity,fmt=x=>x===INF?'∞':+x.toFixed(2);
+  let extra=()=>[];
+  const snap=(line,msg,hn={},he={},vars={})=>F.push({line,msg,vars,view:[{type:'graph',w:W,h:H,directed:dir,label:dir?'Đồ thị có hướng':'Đồ thị vô hướng',nodes:V.map(v=>({id:v,...pos[v],c:hn[v]||nc[v]||'',sub:sub[v]})),edges:E.map((e,i)=>({u:e.u,v:e.v,w:weighted?e.w:null,c:he[i]||ec[i]||''}))},...extra()]});
+  const list=(label,a)=>({type:'items',label,items:a});
+  if(alg==='dfs'||alg==='cc'||alg==='topo'){
+    const marked={},on={},id={},post=[],order=[],stack=[];let count=0,cyc=false;
+    extra=()=>[list('ngăn xếp đệ quy',stack.slice()),alg==='topo'?list('postorder (đảo lại = thứ tự tô pô)',post.slice()):list('thứ tự thăm (preorder)',order.slice())];
+    const dfs=v=>{marked[v]=on[v]=true;id[v]=count;stack.push(v);order.push(v);nc[v]='vis';if(alg==='cc')sub[v]='id '+count;snap(1+(alg==='topo'),`Thăm ${v}`,{[v]:'cmp'},{}, {v});
+      for(const e of adj[v]){const w=e.w;if(alg==='topo'&&on[w]){cyc=true;snap(4,`${v}→${w} quay về đỉnh đang trên stack: CÓ CHU TRÌNH`,{[v]:'swp',[w]:'swp'},{[e.i]:'cmp'})}
+        else if(!marked[w]){ec[e.i]='vis';snap(alg==='topo'?5:alg==='cc'?3:4,`${w} chưa thăm → đi từ ${v} sang ${w}`,{[v]:'piv',[w]:'cmp'},{[e.i]:'cmp'},{v,w});dfs(w)}
+        else snap(alg==='cc'?3:alg==='topo'?3:2,`${v}: đỉnh kề ${w} đã thăm, bỏ qua`,{[v]:'piv'},{[e.i]:'cmp'},{v,w})}
+      on[v]=false;stack.pop();post.push(v);nc[v]='ok';snap(alg==='topo'?6:alg==='cc'?3:2,`Xong ${v}, quay lui`,{}, {}, {v})};
+    snap(0,alg==='dfs'?`DFS từ ${s}: đi sâu hết mức rồi quay lui.`:alg==='cc'?'Mỗi lần khởi động DFS mới là một thành phần liên thông.':'DFS trên DAG, đảo ngược postorder.');
+    if(alg==='dfs')dfs(s);else for(const u of V)if(!marked[u]){dfs(u);count++}
+    snap(alg==='topo'?7:alg==='cc'?4:0,alg==='dfs'?`Xong. Đến được ${order.length}/${V.length} đỉnh.`:alg==='cc'?`Có ${count} thành phần liên thông.`:cyc?'Đồ thị có chu trình nên không có thứ tự tô pô.':`Thứ tự tô pô: ${post.slice().reverse().join(' → ')}`);
+  } else if(alg==='bfs'){
+    const q=[s],d={[s]:0};nc[s]='vis';sub[s]='d=0';extra=()=>[list('queue (đầu bên trái)',q.slice())];snap(0,`BFS từ ${s}: lan theo từng lớp khoảng cách.`);
+    while(q.length){const v=q.shift();snap(2,`Lấy ${v} khỏi queue`,{[v]:'cmp'},{}, {v});
+      for(const e of adj[v])if(d[e.w]==null){d[e.w]=d[v]+1;q.push(e.w);nc[e.w]='vis';ec[e.i]='vis';sub[e.w]='d='+d[e.w];snap([5,6],`${e.w} mới → dist = ${d[e.w]}`,{[v]:'piv',[e.w]:'cmp'},{[e.i]:'cmp'},{v,w:e.w})}else snap(4,`${e.w} đã đánh dấu`,{[v]:'piv'},{[e.i]:'cmp'},{v,w:e.w});
+      nc[v]='ok'}
+    snap(1,'Queue rỗng. dist là số cạnh ít nhất từ nguồn.');
+  } else if(alg==='kahn'){
+    const deg=Object.fromEntries(V.map(v=>[v,0]));E.forEach(e=>deg[e.v]++);V.forEach(v=>sub[v]='in='+deg[v]);const q=V.filter(v=>!deg[v]),ord=[];extra=()=>[list('queue',q.slice()),list('order',ord.slice())];snap(0,'Bắt đầu từ các đỉnh không có cạnh vào.');
+    while(q.length){const v=q.shift();ord.push(v);nc[v]='ok';snap(2,`Lấy ${v}`,{}, {}, {v});for(const e of adj[v]){deg[e.w]--;sub[e.w]='in='+deg[e.w];ec[e.i]='dim';if(!deg[e.w])q.push(e.w);snap(4,`indegree[${e.w}] còn ${deg[e.w]}`,{[e.w]:'cmp'},{[e.i]:'cmp'},{v,w:e.w})}}
+    snap(5,ord.length<V.length?'Còn đỉnh chưa lấy được → đồ thị có chu trình.':`Thứ tự tô pô: ${ord.join(' → ')}`);
+  } else if(alg==='kruskal'){
+    const par=Object.fromEntries(V.map(v=>[v,v])),find=x=>{while(par[x]!==x)x=par[x];return x},S=E.map((e,i)=>({...e,i})).sort((a,b)=>a.w-b.w),st={};let tot=0,m=0;
+    extra=()=>[list('cạnh theo trọng số tăng dần',S.map(e=>({t:`${e.u}-${e.v}:${e.w}`,c:st[e.i]||''}))),{type:'table',head:['đỉnh',...V],rows:[['gốc UF',...V.map(find)]]}];
+    snap(0,'Xét cạnh từ nhẹ đến nặng, nhận nếu không tạo chu trình.');
+    for(const e of S){if(m>=V.length-1)break;const a=find(e.u),b=find(e.v);snap(3,`Xét ${e.u}-${e.v} (${e.w}): gốc ${a} và ${b}`,{[e.u]:'cmp',[e.v]:'cmp'},{[e.i]:'cmp'},{'tổng':fmt(tot)});
+      if(a===b){st[e.i]='swp';ec[e.i]='dim';snap(3,'Cùng tập → tạo chu trình → bỏ',{}, {}, {'tổng':fmt(tot)})}else{par[a]=b;tot+=e.w;m++;st[e.i]='ok';ec[e.i]='ok';nc[e.u]=nc[e.v]='ok';snap(4,`Nhận ${e.u}-${e.v}`,{}, {}, {'tổng':fmt(tot),'số cạnh':m})}}
+    snap(5,m===V.length-1?`MST có ${m} cạnh, tổng trọng số ${fmt(tot)}.`:`Đồ thị không liên thông: được rừng bao trùm ${m} cạnh, tổng ${fmt(tot)}.`);
+  } else if(alg==='prim'){
+    const marked={},pq=[];let tot=0,m=0;extra=()=>[list('minPQ (có thể chứa cạnh lỗi thời)',pq.map(x=>({t:`${x.u}-${x.v}:${x.w}`,c:marked[x.u]&&marked[x.v]?'swp':''})))];
+    const visit=v=>{marked[v]=true;nc[v]='ok';for(const e of adj[v])if(!marked[e.w])pq.push({u:v,v:e.w,w:e.c,i:e.i});pq.sort((a,b)=>a.w-b.w)};
+    visit(s);snap(0,`Bắt đầu cây tại ${s}. Luôn thêm cạnh nhẹ nhất nối cây với bên ngoài.`);
+    while(pq.length&&m<V.length-1){const e=pq.shift();snap(2,`delMin → ${e.u}-${e.v} (${e.w})`,{}, {[e.i]:'cmp'},{'tổng':fmt(tot)});
+      if(marked[e.u]&&marked[e.v]){snap(3,'Hai đầu đều đã trong cây → bỏ',{}, {[e.i]:'cmp'},{'tổng':fmt(tot)});continue}tot+=e.w;m++;ec[e.i]='ok';const v=marked[e.u]?e.v:e.u;visit(v);snap([4,5],`Thêm cạnh, kết nạp ${v}`,{[v]:'cmp'},{}, {'tổng':fmt(tot),'số cạnh':m})}
+    snap(1,`Tổng trọng số cây: ${fmt(tot)} (${m} cạnh).`);
+  } else {
+    const d=Object.fromEntries(V.map(v=>[v,INF])),to={},teid={};d[s]=0;const upd=()=>V.forEach(v=>sub[v]=fmt(d[v]));upd();
+    let pq=[s];const tbl={type:'table'};
+    extra=()=>{const r=[{type:'table',head:['đỉnh',...V],rows:[['distTo',...V.map(v=>fmt(d[v]))],['edgeTo',...V.map(v=>to[v]??'–')]]}];if(alg==='dijkstra')r.push(list('pq (đỉnh:khóa)',pq.map(v=>`${v}:${fmt(d[v])}`)));return r};
+    const relax=(v,w,i,c,ln)=>{if(d[v]+c<d[w]){const old=d[w];d[w]=d[v]+c;if(teid[w]!=null)delete ec[teid[w]];to[w]=v;teid[w]=i;ec[i]='ok';upd();snap(ln,`Relax ${v}→${w}: ${fmt(d[v])} + ${c} < ${fmt(old)} → cập nhật`,{[w]:'cmp'},{[i]:'cmp'},{v,w});return true}snap(ln,`${v}→${w}: ${fmt(d[v])} + ${c} không tốt hơn ${fmt(d[w])}`,{[v]:'piv'},{[i]:'cmp'},{v,w});return false};
+    if(alg==='dijkstra'){const neg=E.some(e=>e.w<0);snap(0,neg?'Cảnh báo: có cạnh âm, Dijkstra KHÔNG đảm bảo đúng.':`Nguồn ${s}. Mỗi lần chốt đỉnh gần nhất chưa chốt.`);const done={};
+      while(pq.length){pq.sort((a,b)=>d[a]-d[b]);const v=pq.shift();done[v]=true;nc[v]='ok';snap(2,`delMin → ${v}, chốt dist = ${fmt(d[v])}`,{[v]:'cmp'},{}, {v});
+        for(const e of adj[v]){if(done[e.w]){snap(3,`${e.w} đã chốt`,{[v]:'piv'},{[e.i]:'cmp'});continue}if(relax(v,e.w,e.i,e.c,[4,5]))if(!pq.includes(e.w))pq.push(e.w)}}
+      snap(1,'PQ rỗng. Đi ngược edgeTo[] để lấy đường đi.');
+    } else if(alg==='dag'){const seen={},post=[],on={};let cyc=false;const go=v=>{seen[v]=on[v]=1;for(const e of adj[v]){if(on[e.w])cyc=true;else if(!seen[e.w])go(e.w)}on[v]=0;post.push(v)};V.forEach(v=>seen[v]||go(v));
+      if(cyc){snap(0,'Đồ thị có chu trình: không dùng được thuật toán DAG. Hãy dùng Dijkstra hoặc Bellman-Ford.')}else{const ord=post.reverse();snap(0,`Thứ tự tô pô: ${ord.join(' → ')}`);for(const v of ord){if(d[v]===INF)continue;nc[v]='ok';snap(2,`Xét ${v}`,{[v]:'cmp'},{}, {v});for(const e of adj[v])relax(v,e.w,e.i,e.c,[4,5])}snap(2,'Mỗi đỉnh và cạnh xét đúng 1 lần: Θ(V+E), chịu được cạnh âm.')}
+    } else {snap(0,'Relax mọi cạnh, tối đa V−1 lượt.');let changed=true;
+      for(let p=1;p<V.length&&changed;p++){changed=false;snap(1,`Lượt ${p}`,{}, {}, {pass:p});E.forEach((e,i)=>{if(d[e.u]!==INF&&relax(e.u,e.v,i,e.w,[3,4]))changed=true});if(!changed)snap(5,`Lượt ${p} không đổi gì → dừng sớm`)}
+      const bad=E.some(e=>d[e.u]+e.w<d[e.v]-1e-9);snap(6,bad?'Vẫn còn relax được → có chu trình âm, không tồn tại đường đi ngắn nhất.':'Không còn relax được: distTo[] là đường đi ngắn nhất.')}
+  }
+  return{code:GCODE[alg],frames:F};
+}
+const G_U='0-2, 0-1, 0-5, 1-2, 2-3, 2-4, 3-5, 3-4';
+const G_W='A-B:7, A-C:6, A-D:9, B-C:2, B-E:5, B-F:10, C-D:12, C-G:1, D-G:14, D-H:20, E-F:4, E-H:13, F-G:3, F-H:8, G-H:16';
+const G_DAG='0-1:5, 0-4:9, 0-7:8, 1-2:12, 1-3:15, 1-7:4, 2-3:3, 2-6:11, 3-6:9, 4-5:4, 4-6:20, 4-7:5, 5-2:1, 5-6:13, 7-5:6, 7-2:7';
+function simGraph(host,title,algs,def,src,cx,presets){
+  Sim(host,{title,cx,desc:'Cạnh: <code>u-v</code> hoặc <code>u-v:w</code>, cách nhau bằng dấu phẩy (tối đa 16 đỉnh).',
+  inputs:[{k:'alg',type:'select',label:'Thuật toán',value:algs[0][0],options:algs},{k:'g',label:'Cạnh',value:def,wide:true},{k:'s',label:'Nguồn',value:src}],presets,
+  legend:[['cmp','đang xét'],['vis','đã thăm'],['ok','đã chốt / thuộc kết quả']],build:v=>graphFrames(v.alg,v.g,v.s.trim())});
+}
+function simRepr(host){
+  const box=el('div',{class:'card'},`<h3 style="margin-top:0">Ba cách lưu đồ thị: nhập cạnh và xem</h3><div class="row"><input id="rg" style="flex:1" value="0-1, 0-2, 1-2, 1-3, 3-4"><label><input type="checkbox" id="rd"> có hướng</label></div><div class="ro"></div>`);host.append(box);
+  const draw=()=>{try{const{V,E}=parseGraph($('#rg',box).value),d=$('#rd',box).checked,ad=V.map(u=>E.flatMap(e=>e.u===u?[e.v]:(!d&&e.v===u?[e.u]:[])));
+    $('.ro',box).innerHTML=`<div class="grid"><div><h3>Danh sách cạnh</h3><div class="items">${E.map(e=>`<span>${e.u}${d?'→':'-'}${e.v}</span>`).join('')}</div></div><div><h3>Ma trận kề</h3><div class="tw"><table style="min-width:0;width:auto"><tr><th></th>${V.map(v=>`<th>${v}</th>`).join('')}</tr>${V.map((u,i)=>`<tr><th>${u}</th>${V.map(v=>`<td>${ad[i].includes(v)?'<b>1</b>':'0'}</td>`).join('')}</tr>`).join('')}</table></div></div><div><h3>Danh sách kề</h3><div class="mono">${V.map((u,i)=>`${u}: ${ad[i].join(' → ')||'∅'}`).join('<br>')}</div></div></div>`}catch(e){$('.ro',box).textContent=e.message}};
+  box.addEventListener('input',draw);draw();
+}
+const REAL={"f25":{"o":[37,11,39,86,54,44,35,23,94,20,67,68,95,17,83,88,75,77,40,42,56,92,16,63],"c":[[11,17,20,23,35,37,39,44,54,67,68,83,86,88,94,95,75,77,40,42,56,92,16,63],[11,20,23,35,37,39,44,54,67,68,86,94,17,75,77,83,88,95,16,40,42,56,63,92],[95,94,83,88,92,68,37,75,86,56,67,63,44,17,35,23,11,77,40,42,20,54,16,39],[35,11,16,17,20,23,37,44,94,54,67,68,95,86,83,88,75,77,40,42,56,92,39,63],[11,16,17,20,23,35,37,39,40,42,44,54,95,68,83,88,75,77,94,86,56,92,67,63]]},"s25":{"o":[66,65,22,19,46,30,11,35,79,99,14,68,50,26,13,16,78,37,93,45,85,61,72,41],"c":[[45,37,41,35,30,22,26,13,11,14,16,19,46,50,61,65,66,68,72,78,79,85,93,99],[11,14,19,22,30,35,46,65,66,68,79,99,13,16,26,37,41,45,50,61,72,78,85,93],[11,13,14,16,19,22,26,30,35,37,41,45,50,66,65,46,78,99,93,68,85,61,72,79],[37,65,22,19,46,30,11,35,41,61,14,45,50,26,13,16,66,78,93,68,85,99,72,79],[11,13,14,16,19,22,26,30,35,46,50,65,66,68,79,99,78,37,93,45,85,61,72,41]]},"s24":{"o":[81,12,80,21,75,56,43,65,37,33,16,95,85,71,41,70,47,60,34,30,94,86,93,69],"c":[[12,16,21,33,37,43,56,65,75,80,81,95,30,34,41,47,60,69,70,71,85,86,93,94],[34,12,80,21,75,56,43,65,37,33,16,69,30,71,41,70,47,60,81,85,94,86,93,95],[12,16,21,30,33,34,37,41,43,47,56,60,85,71,65,70,75,95,81,80,94,86,93,69],[60,56,43,47,33,37,41,34,21,16,12,30,65,69,70,71,75,80,81,85,86,93,94,95],[12,16,21,33,37,41,43,56,65,70,71,75,80,81,85,95,47,60,34,30,94,86,93,69]]},"f24":{"o":[49,45,14,97,22,57,40,24,65,93,63,68,75,48,37,44,73,15,58,64,88,60,56,78],"c":[[14,22,45,49,57,97,24,40,63,65,68,93,75,48,37,44,73,15,58,64,88,60,56,78],[14,22,24,37,40,44,45,48,49,57,63,65,68,75,93,97,73,15,58,64,88,60,56,78],[48,45,14,15,22,44,40,24,37,49,63,68,75,93,65,57,73,97,58,64,88,60,56,78],[14,15,22,24,37,40,44,45,48,49,56,57,75,65,93,68,73,97,58,64,88,60,63,78],[57,56,49,45,40,37,48,14,44,24,15,22,58,60,63,64,65,68,73,75,78,88,93,97]]},"s23":{"o":[71,24,51,83,92,58,90,98,15,30,17,52,75,77,48,66,32,13,55,57,20,29,68,31],"c":[[13,24,51,31,68,58,29,20,15,30,17,52,57,55,48,66,32,71,77,75,98,90,92,83],[13,15,17,20,24,29,30,31,32,48,51,52,75,77,90,66,92,71,55,57,83,58,68,98],[15,17,24,30,51,52,58,71,83,90,92,98,13,32,48,66,75,77,55,57,20,29,68,31],[15,17,24,30,48,51,52,58,66,71,75,77,83,90,92,98,32,13,55,57,20,29,68,31],[71,68,58,66,57,52,51,32,55,15,29,30,20,17,48,24,31,13,75,77,83,90,92,98]]}};
+/* ---------- bộ chấm câu hỏi ----------
+   {q, code?, o:[lựa chọn], a:[chỉ số đúng], e:giải thích}  |  {q, code?, open:lời giải} */
+function Quiz(host,list,opts={}){
+  const wrap=el('div');host.append(wrap);
+  const head=el('div',{class:'row'});wrap.append(head);
+  let left=(opts.min||0)*60,tm=null,clock;
+  if(opts.min){const b=el('button',{class:'pri'},`Bắt đầu tính giờ (${opts.min} phút)`);clock=el('span',{class:'timer'});
+    const show=()=>clock.textContent=`${String(Math.floor(left/60)).padStart(2,'0')}:${String(left%60).padStart(2,'0')}`;
+    b.onclick=()=>{if(tm){clearInterval(tm);tm=null;b.textContent='Tiếp tục';return}b.textContent='Tạm dừng';tm=setInterval(()=>{left--;show();if(left<=0){clearInterval(tm);tm=null;grade()}},1000)};
+    show();head.append(b,clock);players.push(()=>clearInterval(tm))}
+  const boxes=list.map((q,n)=>{
+    const d=el('div',{class:'q'});
+    let h=`<div><span class="badge">Câu ${n+1}${q.src?' · '+q.src:''}</span></div><div style="margin:6px 0;font-weight:500">${q.q}</div>`;
+    if(q.code)h+=`<pre><code>${esc(q.code)}</code></pre>`;
+    if(q.o){const multi=q.a.length>1||q.multi;h+=q.o.map((o,i)=>`<label><input type="${multi?'checkbox':'radio'}" name="${opts.id}-${n}" value="${i}"> <span>${o}</span></label>`).join('')+`<div class="ex" hidden><b class="v"></b> ${q.e||''}</div>`}
+    else h+=`<textarea rows="4" id="${opts.id}-t${n}" placeholder="Viết lời giải của bạn: mô hình hóa, ý tưởng, mã giả, độ phức tạp"></textarea><details><summary>Xem lời giải mẫu</summary>${q.open}</details>`;
+    d.innerHTML=h;wrap.append(d);return d});
+  const foot=el('div',{class:'row'});const g=el('button',{class:'pri'},'Chấm điểm'),r=el('button',{},'Làm lại'),out=el('b');foot.append(g,r,out);wrap.append(foot);
+  function grade(){let ok=0,tot=0;boxes.forEach((d,n)=>{const q=list[n];if(!q.o)return;tot++;const sel=$$('input:checked',d).map(x=>+x.value);const right=sel.length===q.a.length&&q.a.every(x=>sel.includes(x));if(right)ok++;d.classList.add('done');
+      $$('label',d).forEach((l,i)=>{l.classList.toggle('right',q.a.includes(i));l.classList.toggle('wrong',sel.includes(i)&&!q.a.includes(i))});$('.ex',d).hidden=false;$('.v',d).textContent=right?'✓ Đúng.':'✗ Chưa đúng.'});
+    const open=list.filter(q=>!q.o).length;out.textContent=`Đúng ${ok}/${tot} câu trắc nghiệm${open?`, còn ${open} câu tự luận tự đối chiếu lời giải`:''}`;clearInterval(tm);tm=null}
+  g.onclick=grade;r.onclick=()=>{clearInterval(tm);tm=null;left=(opts.min||0)*60;wrap.remove();Quiz(host,list,opts)};
+}
+/* ---------- bài "nhận dạng 5 thuật toán sắp xếp" ---------- */
+const SNAME={selection:'Selection',insertion:'Insertion',merge:'Mergesort',quick:'Quicksort',heap:'Heapsort'};
+function sortStates(a){const o={};for(const k in SNAME){o[k]=sortFrames(k,a).frames.map(f=>f.view[0].data.join(','))}return o}
+function SortMatch(host,title,orig,cols){
+  const st=sortStates(orig),ans=cols.map(c=>Object.keys(st).filter(k=>st[k].includes(c.join(','))));
+  const box=el('div',{class:'q'});host.append(box);const sorted=orig.slice().sort((a,b)=>a-b);
+  box.innerHTML=`<b>${title}</b><div class="tw"><table class="sorttbl"><tr><th>Gốc</th>${cols.map((_,i)=>`<th>(${i+1})</th>`).join('')}<th>Đã sắp</th></tr>${orig.map((x,r)=>`<tr><td>${x}</td>${cols.map(c=>`<td>${c[r]}</td>`).join('')}<td>${sorted[r]}</td></tr>`).join('')}<tr><td></td>${cols.map((_,i)=>`<td><select aria-label="Cột ${i+1}" data-i="${i}"><option value="">?</option>${Object.entries(SNAME).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></td>`).join('')}<td></td></tr></table></div><div class="row"><button class="pri">Kiểm tra</button><b class="r"></b></div>`;
+  $('button',box).onclick=()=>{let ok=0;$$('select',box).forEach(s=>{const i=+s.dataset.i,g=ans[i].includes(s.value);if(g)ok++;s.style.background=g?'var(--ok)':'var(--swp)';s.style.color='#fff'});$('.r',box).textContent=`${ok}/5. Đáp án: ${ans.map((a,i)=>`(${i+1}) ${a.map(k=>SNAME[k]).join(' hoặc ')}`).join(', ')}`};
+}
+function randomSortMatch(host){
+  const a=[];while(a.length<12){const x=10+Math.floor(Math.random()*90);if(!a.includes(x))a.push(x)}
+  const st=sortStates(a),sorted=a.slice().sort((x,y)=>x-y).join(','),used=new Set([a.join(','),sorted]);
+  const keys=Object.keys(st).sort(()=>Math.random()-.5);
+  const cols=keys.map(k=>{const others=new Set(keys.filter(o=>o!==k).flatMap(o=>st[o]));let c=st[k].filter(s=>!used.has(s)&&!others.has(s));if(!c.length)c=st[k].filter(s=>!used.has(s));c=c.length?c:st[k];const lo=Math.floor(c.length*.3),p=c[lo+Math.floor(Math.random()*Math.max(1,Math.floor(c.length*.4)))]||c[0];used.add(p);return p.split(',').map(Number)});
+  host.replaceChildren();SortMatch(host,'Đề ngẫu nhiên (12 phần tử)',a,cols);
+}
+const AE=['O(log n)','O(n)','O(n²)','O(n³)','Ω(log n)','Ω(n)','Ω(n²)','Ω(n³)'];
+/* Đề giữa kì 2026, nhóm 9 */
+const M26=[
+{q:'Chọn tất cả biểu thức mô tả đúng f(n) = 2n² + 2n + 6log₂n',o:AE,a:[2,3,4,5,6],e:'f = Θ(n²): đúng mọi cận trên từ n² trở lên và mọi cận dưới từ n² trở xuống.'},
+{q:'Danh sách liên kết độ dài n, key đã xếp tăng dần. Thời gian trung bình tìm một nút theo key tăng theo loại nào?',o:['hằng số','logarit','tuyến tính','n log n','bậc hai'],a:[2],e:'Không truy cập ngẫu nhiên được nên không tìm nhị phân hiệu quả; phải đi từ đầu, trung bình n/2 nút.'},
+{q:'Ưu điểm chính của mảng vòng so với mảng tuyến tính (cố định một đầu queue tại đầu mảng)?',o:['Loại bỏ hoàn toàn lỗi tràn mảng khi enqueue','Giảm độ phức tạp của dequeue xuống hằng số','Kích thước queue không bị giới hạn','Tận dụng tối đa mảng đã cấp phát nhờ tái dùng ô đã giải phóng'],a:[3],e:'Đây là đáp án "ưu điểm chính" theo ý đề. Ô trống ở đầu được tái sử dụng khi tail quay vòng. (So với bản phải dồn phần tử khi dequeue, mảng vòng cũng cho dequeue Θ(1).)'},
+{q:'Hàm kiểm tra ngoặc: chọn phần điền đúng cho nhánh cuối <code>else if ______ return false;</code> (các nhánh trước push ngoặc đóng tương ứng)',o:['stack.isEmpty() || stack.pop() != a[i]','!stack.isEmpty() && stack.pop() == a[i]','stack.pop() == a[i]','stack.isEmpty() && stack.pop() != a[i]'],a:[0],e:'Ba nhánh đầu là stack.push(\')\'), push(\']\'), push(\'}\'). Xem mô phỏng ở mục Stack & Queue.'},
+{q:'Thuật toán nào chạy nhanh hơn cho mảng đầu vào sắp ngược?',o:['insertion sort','selection sort','như nhau'],a:[1],e:'Cả hai ~n²/2 so sánh, nhưng selection chỉ ~n lần đổi chỗ, insertion ~n²/2 lần.'},
+{q:'Độ sâu đệ quy của quicksort (tốt nhất / tồi nhất / trung bình)?',o:['log n / n / log n','n / n² / n log n','log n / n / n','1 / log n / log n'],a:[0],e:'Tốt nhất chia đôi đều → log₂n. Tồi nhất mỗi lần chỉ tách 1 phần tử → n. Trung bình Θ(log n).'},
+{q:'Thêm 79 vào max-heap [90, 80, 70, 60, 25, 65, 35, 30, 40, 10, 20]. 79 lần lượt được so sánh với các key nào, và mảng sau cùng?',o:['65, 70, 90 → [90,80,79,60,25,70,35,30,40,10,20,65]','65, 70 → [90,80,79,60,25,70,35,30,40,10,20,65]','65, 80, 90 → [90,79,80,60,25,65,35,30,40,10,20,70]','35, 70, 90 → [90,80,79,60,25,65,70,30,40,10,20,35]'],a:[0],e:'Câu 9 bản gốc dùng hình không trích được nên đây là heap thay thế cùng dạng. 79 vào vị trí 12, so cha 65 (đổi), 70 (đổi), 90 (dừng).'},
+{q:'1 triệu bản ghi đã theo thứ tự thời gian, cần sắp theo tổng tiền giảm dần mà vẫn giữ thứ tự thời gian khi bằng tiền. PHẢI chọn thuật toán có tính chất nào?',o:['In-place','In-place và stable','Stable (ổn định)','Unstable'],a:[2],e:'Yêu cầu giữ thứ tự cũ của các khóa bằng nhau chính là tính ổn định.'},
+{q:'Nếu ưu tiên thêm thời gian chạy, chọn cài đặt chuẩn nào?',o:['selection sort','insertion sort','mergesort','quicksort','heapsort'],a:[2],e:'Mergesort vừa stable vừa Θ(n log n) tồi nhất. Quicksort và heapsort không ổn định.'}];
+
+/* Đề cuối kì mô phỏng */
+const MOCK=[
+{q:'Hàm <code>op()</code> được gọi bao nhiêu lần?',code:'for (int i = 1; i < n; i *= 2)\n    for (int j = 0; j < i; j++)\n        op();',o:['Θ(log n)','Θ(n)','Θ(n log n)','Θ(n²)'],a:[1],e:'1+2+4+…+2^k < 2n.'},
+{q:'Chọn các phát biểu ĐÚNG.',o:['Mọi thuật toán sắp xếp dựa trên so sánh cần Ω(n log n) so sánh trong trường hợp tồi nhất','Heapsort là thuật toán tại chỗ nhưng không ổn định','Quicksort chuẩn (không tráo) chạy Θ(n log n) trên mảng đã sắp','Mergesort dùng Θ(1) bộ nhớ phụ','Insertion sort tuyến tính trên mảng có O(n) cặp nghịch thế'],a:[0,1,4],e:'Quicksort không tráo trên mảng đã sắp là Θ(n²). Mergesort chuẩn cần Θ(n) bộ nhớ phụ.'},
+{q:'Mảng nào sau đây KHÔNG thể là max-heap (chỉ số từ 1)?',o:['[90, 80, 70, 60, 75, 50]','[90, 70, 80, 75, 60, 50]','[50, 40, 30, 20, 10]','[9, 9, 9, 9]'],a:[1],e:'Ở mảng thứ hai, pq[4]=75 lớn hơn cha pq[2]=70.'},
+{q:'Cần lưu 10⁶ mã sinh viên, chỉ tìm chính xác và thêm mới, muốn nhanh nhất theo kỳ vọng. Chọn gì?',o:['Mảng sắp xếp + tìm nhị phân','BST thường','Bảng băm','Heap'],a:[2],e:'Không cần thao tác có thứ tự nên bảng băm cho Θ(1) kỳ vọng.'},
+{q:'Cần truy vấn "có bao nhiêu bản ghi có khóa trong [lo, hi]" xen kẽ thêm mới, đảm bảo Θ(log n) tồi nhất. Chọn gì?',o:['Bảng băm linear probing','Cây đỏ đen có trường size ở mỗi nút','Mảng sắp xếp','BST thường'],a:[1],e:'Đếm bằng rank(hi) − rank(lo) (cộng 1 nếu có hi).'},
+{q:'Đồ thị thưa V = 10⁵, E = 3·10⁵, cần duyệt đỉnh kề nhiều lần. Cách lưu phù hợp?',o:['Ma trận kề','Danh sách cạnh','Danh sách kề'],a:[2],e:'Bộ nhớ Θ(V+E), duyệt kề Θ(deg v). Ma trận cần 10¹⁰ ô.'},
+{q:'Đồ thị có hướng có cạnh trọng số âm nhưng không có chu trình (DAG). Thuật toán tìm đường đi ngắn nhất hiệu quả nhất?',o:['Dijkstra','Bellman-Ford','Relax theo thứ tự tô pô','BFS'],a:[2],e:'Θ(V+E), đúng cả với cạnh âm.'},
+{q:'Trong Kruskal trên đồ thị liên thông, nếu cạnh đang xét nối hai đỉnh cùng thành phần thì:',o:['Thêm vào MST','Bỏ qua vì tạo chu trình','Thay cạnh nặng nhất trong MST','Dừng thuật toán'],a:[1],e:'Kiểm tra bằng uf.connected.'},
+{q:'Chèn 3, 13, 6, 7, 23, 16, 33 vào bảng linear probing M = 17 (h = k mod 17). Khóa 23 và 33 nằm ở ô nào?',o:['23 ở ô 8, 33 ở ô 16','23 ở ô 8, 33 ở ô 0','23 ở ô 6, 33 ở ô 16','23 ở ô 7, 33 ở ô 1'],a:[1],e:'23 mod 17 = 6; ô 6, 7 bận → ô 8. 16 vào ô 16. 33 mod 17 = 16 bận → quay vòng sang ô 0.'},
+{q:'<b>Ứng dụng 1.</b> Có n thành phố, m con đường hai chiều với chi phí nâng cấp. Một số thành phố đã có sẵn đường cao tốc nối với nhau (chi phí 0). Cần chọn các đường để nâng cấp sao cho mọi thành phố liên thông bằng cao tốc với tổng chi phí nhỏ nhất.',open:'<p><b>Mô hình:</b> đỉnh = thành phố, cạnh = con đường, trọng số = chi phí; cao tốc có sẵn trọng số 0. Lưu danh sách cạnh.</p><p><b>Ý tưởng:</b> cây bao trùm nhỏ nhất bằng Kruskal (hoặc union sẵn các cạnh 0 trước).</p><pre>uf = new UF(n)\nfor (u,v) in caoToc: uf.union(u,v)\ncost = 0\nfor e in sort(edges):\n    if !uf.connected(e.u, e.v):\n        uf.union(e.u, e.v); chon.add(e); cost += e.w\nreturn chon, cost</pre><p><b>Độ phức tạp:</b> thời gian Θ(m log m), bộ nhớ Θ(n + m).</p>'},
+{q:'<b>Ứng dụng 2.</b> Bản đồ lưới N×N, mỗi ô là đất hoặc tường. Có k trạm cứu hỏa. Tính cho mọi ô đất số bước ít nhất tới trạm gần nhất.',open:'<p><b>Mô hình:</b> đỉnh = ô đất, cạnh = hai ô kề nhau; không cần lưu đồ thị tường minh.</p><p><b>Ý tưởng:</b> BFS đa nguồn: đưa cả k trạm vào queue với dist = 0.</p><pre>dist[*] = -1\nfor s in tram: dist[s] = 0; q.enqueue(s)\nwhile !q.isEmpty():\n    u = q.dequeue()\n    for v in 4 ô kề(u), là đất, dist[v] == -1:\n        dist[v] = dist[u] + 1; q.enqueue(v)</pre><p><b>Độ phức tạp:</b> Θ(N²) thời gian và bộ nhớ. Chạy BFS riêng từ từng trạm tốn Θ(kN²) nên không phải lời giải tốt nhất.</p>'},
+{q:'<b>Thiết kế.</b> Cấu trúc dữ liệu nhận dãy số lần lượt và trả về trung vị hiện tại: add Θ(log n), median Θ(1).',open:'<p>Hai heap: max-heap <code>L</code> giữ nửa nhỏ, min-heap <code>R</code> giữ nửa lớn, |L| = |R| hoặc |R|+1.</p><pre>add(x):\n    if L rỗng or x <= L.max(): L.insert(x) else R.insert(x)\n    if L.size > R.size + 1: R.insert(L.delMax())\n    if R.size > L.size:     L.insert(R.delMin())\nmedian():\n    if L.size > R.size: return L.max()\n    return (L.max() + R.min()) / 2</pre><p>add Θ(log n), median Θ(1), bộ nhớ Θ(n).</p>'}];
+
+
+/* Kho câu hỏi COS226 */
+const COS=[
+{src:'f25',q:'MinPQ dùng binary heap trên mảng co giãn. Thời gian tồi nhất?',code:'for (int i = 0; i < n; i++) pq.insert(a[i]);\nfor (int i = 0; i < n; i++) a[i] = pq.delMin();',o:['Θ(log n)','Θ(n)','Θ(n log n)','Θ(n²)','Θ(n² log n)'],a:[2],e:'2n thao tác, mỗi thao tác Θ(log n) (resize khấu hao Θ(1)).'},
+{src:'f25',q:'op() được gọi bao nhiêu lần?',code:'for (int i = 0; i < n*n; i++)\n  for (int j = i+1; j < n*n; j++)\n    for (int k = 1; k <= n*n; k = k*2) op();',o:['~ ½ n² log₂n','~ 2n⁴','~ ½ n⁴ log₂n','~ n⁴ log₂n','~ 2n⁴ log₂n'],a:[3],e:'Số cặp (i,j) ~ n⁴/2, vòng k chạy ~ log₂(n²) = 2log₂n. Tích: n⁴ log₂n.'},
+{src:'f25',q:'LinearProbingHashST (int[] keys, String[] vals), gấp đôi khi đầy ≥ ½, giảm nửa khi ≤ ⅛. Bộ nhớ TỒI NHẤT theo n (không tính String)?',o:['~ 24n byte','~ 48n byte','~ 64n byte','~ 96n byte'],a:[3],e:'Mảng dài tối đa ~8n. int 4 byte + tham chiếu 8 byte = 12 byte/ô → 96n.'},
+{src:'s25',q:'BST có Node là lớp trong (non-static) gồm key, value, parent, left, right (tham chiếu) và int count. Bộ nhớ theo n, không tính key/value?',o:['~ 48n','~ 56n','~ 64n','~ 72n'],a:[3],e:'16 (header) + 8 (tham chiếu lớp ngoài) + 5×8 + 4 (int) + 4 (đệm) = 72 byte mỗi nút.'},
+{src:'s23',q:'Node là static class gồm int key, double value, int count, left, right. Mỗi Node tốn bao nhiêu byte?',o:['40','48','56','64'],a:[1],e:'16 + 4 + 8 + 4 + 8 + 8 = 48.'},
+{src:'f24',q:'In "hello" bao nhiêu lần (n chia hết cho 100)?',code:'for (int i = 1; i <= n; i++)\n  for (int j = n; j >= i; j--)\n    for (int k = 1; k <= n; k = k + n/100) print("hello");',o:['~ 200n','~ 50n²','~ 100n²','~ n³/100'],a:[1],e:'Hai vòng ngoài ~ n²/2 lần, vòng trong đúng 100 lần.'},
+{src:'f24',q:'Chọn mọi biểu thức mô tả đúng n log²n + 3n√n − 5n',o:['~ n√n','Θ(n log²n)','O(n³)','O(n√n)','O(n)','Ω(log n)'],a:[2,3,5],e:'Số hạng trội là 3n√n. "~ n√n" sai vì thiếu hệ số 3.'},
+{src:'s25',q:'Parent-link weighted quick-union: parent = [0,0,0,0,4,4,4,5,?,8]. parent[8] có thể là?',o:['0','4','5','8','9'],a:[0,1,3],e:'8: gốc riêng (cây {8,9}); 0 hoặc 4: cây size 2 gắn vào cây size 4. Gắn vào 5 không được vì union chỉ nối gốc với gốc.'},
+{src:'s23',q:'parent = [4,5,4,5,?,5,2,5,8,5]. parent[4] có thể là?',o:['2','4','5','8'],a:[1,2],e:'4 là gốc cây {0,2,4,6} hoặc đã được nối dưới gốc 5 (cây lớn hơn).'},
+{src:'f25',q:'Weighted QU có cây gốc 4 {0(con 1,2; 2 con 3), 5(con 7), 6} và cây 9→8. Cặp nào có thể là lệnh union cuối?',o:['(0,4)','(4,0)','(5,0)','(5,7)','(8,9)','(6,4)'],a:[1,2,4],e:'parent = [4,0,0,2,4,4,4,5,8,8]. Gỡ link 0→4 được hai cây cùng size 4, nên q phải thuộc cây của 0: (4,0), (5,0). Link 9→8: (8,9).'},
+{src:'f24',q:'parent = [5,6,0,4,0,5,0,5,6,7] có thể là weighted quick-union?',o:['Có thể','Không thể'],a:[1],e:'Cây con gốc 0 = {0,2,4,6,1,3,8} có 7 nút, lớn hơn phần còn lại của cây gốc 5 (3 nút), nên 0 không thể bị nối dưới 5.'},
+{src:'s23',q:'Max-heap pq[1..9] = [65, 50, 35, ?, 30, 20, 15, 25, 40]. pq[4] có thể là?',o:['30','35','40','45','50','55'],a:[2,3,4],e:'Phải ≥ con lớn nhất (40) và ≤ cha (50).'},
+{src:'f25',q:'Max-heap [80,75,70,10,55,65,40,5,0,20,30,60,50]: đổi key 0 thành 77 rồi swim(). Cặp nào được so sánh?',o:['10 và 77','75 và 77','77 và 80','5 và 77','55 và 77','70 và 77'],a:[0,1,2],e:'swim chỉ so với cha: 10, 75, rồi 80 (dừng).'},
+{src:'s25',q:'Cùng heap đó (chưa đổi), thực hiện delMax. Cặp nào được so sánh?',o:['50 – 75','70 – 75','50 – 55','10 – 55','20 – 30','30 – 50','50 – 80','40 – 65'],a:[0,1,2,3,4,5],e:'Đưa 50 lên gốc rồi sink: (75,70), (50,75), (10,55), (50,55), (20,30), (50,30).'},
+{src:'s24',q:'Duyệt theo mức một phần của BST: 80 40 110 ? 100 120 60. Dấu ? có thể là?',o:['30','50','70','90','115'],a:[1,2],e:'? là con duy nhất của 40; 60 phải là con của ? nên ? ∈ (40, 80).'},
+{src:'f25',q:'Các phát biểu đúng?',o:['Mergesort dùng ~2n log₂n so sánh cho mọi mảng 2n phần tử','Tìm trong mảng sắp độ dài 3n cần Ω(log n) so sánh tồi nhất','Mảng n phần tử chỉ có 4 khóa: sắp được với ≤ 4n so sánh','Max-heap: key ở độ sâu 2 luôn ≥ key ở độ sâu 3','Hai BST n khóa: tạo BST 2n khóa với ≤ 2n so sánh','Chèn vào LLRB có thể có 2 lần xoay trái liên tiếp không xen flip/xoay phải'],a:[1,2,4],e:'Mergesort: tốt nhất chỉ ~½. Heap không so được hai nhánh khác nhau. Hai BST: inorder, merge, dựng cây cân bằng.'},
+{src:'s25',q:'Các phát biểu đúng?',o:['Trộn hai danh sách liên kết đã sắp: Θ(n) thời gian, Θ(1) bộ nhớ thêm','Mảng double tăng 4× khi đầy, giảm nửa khi còn ⅓: tồi nhất ~24n byte','Tráo mảng Θ(n) bằng cách enqueue rồi dequeue qua RandomizedQueue','Từ cây đỏ đen n khóa tạo được heap với O(n) so sánh','Khi chèn vào LLRB, mỗi lần xoay phải đều kéo theo flip màu ngay sau đó'],a:[0,2,3,4],e:'Ngay sau khi tăng 4×, mảng dài 4n → 32n byte. Inorder đảo ngược chính là max-heap.'},
+{src:'s23',q:'Đâu là lựa chọn thiết kế QUAN TRỌNG (không phải tùy ý)?',o:['Queue bằng DSLK: enqueue ở cuối','Selection sort: hòa thì chọn chỉ số nhỏ nhất','Binary search: (lo+hi)>>>1 thay vì (lo+hi)/2','Mergesort: bằng nhau thì lấy bên trái','Partition: dừng quét khi gặp khóa bằng pivot','Quicksort: đệ quy trái trước phải','Cây 2-3: đẩy khóa giữa lên khi tách 4-node','LLRB: nút mới màu đỏ'],a:[0,2,3,4,6,7],e:'Liên quan đến tính đúng, hiệu năng, tràn số hoặc tính ổn định.'},
+{src:'f24',q:'Self-printing queue (in nội dung sau mỗi 3 thao tác): enq0, enq1, deq, enq2, enq3, deq, enq4, enq5, deq, enq6, enq7, deq in ra gì?',o:['1 2 3 3 4 5 4 5 6 7','0 0 2 0 2 4 0 2 4 6','4 5 6 7','0 1 2 3'],a:[0],e:'Lần lượt: [1], [2 3], [3 4 5], [4 5 6 7]. enqueue tồi nhất Θ(n); khấu hao trên n thao tác cũng Θ(n).'},
+{src:'s24',q:'In biểu diễn nhị phân của n bằng stack: push(n % 2); n = n/2. Cuối cùng stack có bao nhiêu phần tử, và mảng co giãn phải tăng cỡ bao nhiêu lần?',o:['Θ(n) phần tử, Θ(log n) lần','Θ(log n) phần tử, Θ(log log n) lần','Θ(log n) phần tử, Θ(log n) lần','Θ(n) phần tử, Θ(n) lần'],a:[1],e:'Số bit là ~log₂n; gấp đôi từ 1 lên log n cần log(log n) lần.'},
+{src:'s24',q:'Mảng 2n phần tử 1, 2n−1, 2, 2n−2, …, n, n. Số so sánh tồi nhất của selection / insertion / mergesort?',o:['~2n² / ~n² / ~(3/2)n log₂n','~n² / ~2n² / ~2n log₂n','~2n² / ~2n² / ~n log₂n','~4n² / ~n² / ~2n log₂n'],a:[0],e:'Selection luôn ~(2n)²/2. Insertion ≈ số nghịch thế ~n². 3-way quicksort không tráo trên mảng này là Θ(n²).'},
+{src:'s25',q:'Mảng 1, n+1, 2, n+2, …, n, 2n. Selection / insertion / mergesort?',o:['~2n² / ~½n² / ~(3/2)n log₂n','~2n² / ~n² / ~n log₂n','~n² / ~¼n² / ~2n log₂n','~½n² / ~½n² / ~(3/2)n log₂n'],a:[0],e:'Độ dài 2n nên selection ~2n². Số nghịch thế = n(n−1)/2.'},
+{src:'f24',q:'Mảng 4n: nửa đầu toàn 2n; nửa sau 0,1,2,2,4,4,4,4,…,n (n lần). Selection / insertion / mergesort?',o:['~8n² / ~4n² / ~2n log₂n','~4n² / ~8n² / ~4n log₂n','~8n² / ~2n² / ~4n log₂n','~16n² / ~4n² / ~2n log₂n'],a:[0],e:'Nghịch thế: 2n × 2n = 4n². Mergesort: nửa trái đã sắp, nửa phải đã sắp → ~2n log n. Nếu shuffle ra giảm dần, 3-way quicksort là Θ(n).'},
+{src:'s23',q:'Mảng n chữ B, 2n chữ A, n chữ B. Selection / insertion / 3-way quicksort?',o:['~8n² / ~2n² / ~6n','~8n² / ~4n² / ~4n','~2n² / ~n² / ~n log₂n','~4n² / ~2n² / Θ(n²)'],a:[0],e:'Chỉ 2 khóa nên 3-way tuyến tính. Nghịch thế n × 2n = 2n².'},
+{src:'s24',q:'Phát biểu đúng?',o:['for(i=n*n;i>1;i/=2) for(j=0;j<i;j++): in ~2n² lần','Heap phải dùng mảng vì dùng nút liên kết thì không thể đạt O(log n)','Có thể cài BST sao cho insert O(log n) so sánh tồi nhất','Ma trận n×n sắp theo hàng nối tiếp: tìm x với O(log n) so sánh'],a:[0,2,3],e:'Cây đỏ đen cho insert O(log n). Coi ma trận là mảng sắp dài n² rồi tìm nhị phân.'},
+{src:'s23',q:'Max số so sánh của: insert vào BST / insert vào cây 2-3 / delMax trên heap tam phân?',o:['Θ(n) / ~2log₂n / ~3log₃n','~log₂n / ~log₃n / ~log₃n','Θ(n) / ~log₃n / ~2log₃n','~2log₂n / Θ(n) / ~3log₂n'],a:[0],e:'BST có thể suy biến. 2-3: tối đa 2 so sánh/nút, cao ≤ log₂n. Heap tam phân: 3 so sánh mỗi mức.'}];
+
+/* Bài ứng dụng và thiết kế */
+const APPS=[
+['Mạng đường nối các cụm dân cư (ví dụ trong đề cương)','n cụm dân cư có tọa độ (x,y). Xây mạng đường liên thông tổng độ dài nhỏ nhất.','Đỉnh = cụm, cạnh mọi cặp, trọng số = khoảng cách Euclid (đồ thị đầy đủ).','MST. Đồ thị dày nên Prim dùng mảng rất hợp.','in[*]=false; best[*]=∞; best[0]=0\nlặp n lần:\n    u = đỉnh chưa in có best nhỏ nhất\n    in[u]=true\n    for v chưa in: nếu d(u,v) < best[v]: best[v]=d(u,v); cha[v]=u','Θ(n²) thời gian, Θ(n) bộ nhớ.'],
+['Chia k cụm (ví dụ mức phân tích trong đề cương)','Chia n nhà thành k cụm sao cho hai nhà cùng cụm luôn gần nhau hơn hai nhà khác cụm (khi cách chia như vậy tồn tại).','Đỉnh = nhà, trọng số = khoảng cách mọi cặp.','Chạy Kruskal đến khi còn đúng k thành phần.','uf = new UF(n); count = n\nfor e in sort(edges):\n    if count == k: break\n    if !uf.connected(e.u,e.v): uf.union(e.u,e.v); count--','Θ(n² log n) thời gian, Θ(n²) bộ nhớ.'],
+['UniStack (f25)','Stack chuỗi: push chuỗi đã có thì bỏ bản cũ. push/pop O(log n), bộ nhớ O(n).','Mỗi lần push gán số thứ tự tăng dần.','Hai cây đỏ đen: theo chuỗi → thứ tự, và theo thứ tự → chuỗi.','push(s):\n    if pos.contains(s): order.delete(pos.get(s))\n    pos.put(s, ++t); order.put(t, s)\npop():\n    k = order.max(); s = order.get(k)\n    order.deleteMax(); pos.delete(s); return s','O(log n) mỗi thao tác, O(n) bộ nhớ.'],
+['Union-Find khởi tạo Θ(1) (s25)','Constructor Θ(1), union và find O(log n).','Không cấp phát mảng n. Phần tử chưa xuất hiện mặc định là gốc, size 1.','Weighted quick-union lưu parent và size trong symbol table (cây đỏ đen) hoặc bảng băm.','find(p):\n    while parent.contains(p): p = parent.get(p)\n    return p\nunion(p,q):\n    i=find(p); j=find(q); if i==j: return\n    nối gốc nhỏ vào gốc lớn (size mặc định 1)','Cây cao O(log n). Với cây đỏ đen, mỗi get tốn O(log n) nên tổng tồi nhất là O(log² n); với bảng băm là O(log n) kỳ vọng. Muốn O(log n) đảm bảo: lưu mỗi tập bằng liên kết nút, map chỉ tra 1 lần từ id → nút.'],
+['OpenSites (s24)','n ô ban đầu đóng. open(i), openLen(i) = độ dài đoạn mở liên tiếp chứa i. Cả hai O(log n).','Mảng isOpen và Union-Find trên n ô: mỗi đoạn mở liên tiếp là một tập.','Khi mở i thì union với hai ô kề đang mở, trả size gốc.','open(i):\n    if isOpen[i]: return\n    isOpen[i] = true\n    if i>0 and isOpen[i-1]: union(i,i-1)\n    if i<n-1 and isOpen[i+1]: union(i,i+1)\nopenLen(i): isOpen[i] ? size[find(i)] : 0','Constructor O(n), open/openLen O(log n). Nếu cần thêm block(i): lưu ô đóng trong cây đỏ đen (kèm biên -1 và n), openLen = ceiling(i) − floor(i) − 1.'],
+['MiddleQueue (s23)','addFront, addBack, removeMiddle đều Θ(1) tồi nhất.','Chia queue thành hai nửa.','Hai deque bằng danh sách liên kết đôi A (nửa đầu) và B (nửa sau), luôn giữ |A| = ⌈n/2⌉ để phần tử giữa là phần tử cuối của A.','cân bằng():\n    if |A| > ⌈n/2⌉: B.addFirst(A.removeLast())\n    if |A| < ⌈n/2⌉: A.addLast(B.removeFirst())\naddFront(x): A.addFirst(x); cân bằng()\naddBack(x):  B.addLast(x);  cân bằng()\nremoveMiddle(): x = A.removeLast(); cân bằng(); return x','Θ(1) mỗi thao tác, Θ(n) bộ nhớ. Mảng co giãn chỉ đạt khấu hao nên chỉ được điểm một phần.'],
+['Tournament (f24)','insert(name,score), getScore(name), getLead() đều O(log n).','Không trùng tên, không trùng điểm.','Cây đỏ đen name → score; thêm biến lưu người dẫn đầu.','insert(name, s):\n    st.put(name, s)\n    if s > bestScore: best = name; bestScore = s\ngetScore(name): st.get(name)\ngetLead(): best','insert/getScore O(log n), getLead Θ(1), bộ nhớ O(n). (Nếu được sửa điểm thì dùng max-heap có chỉ mục.)'],
+['Mảng dạng núi (f24)','Sắp mảng nửa đầu tăng, nửa sau giảm trong O(n). Có tạo được dạng núi từ mảng bất kỳ trong O(n) không?','Hai dãy đã sắp.','Đảo ngược nửa sau rồi merge.','reverse(a, n, 2n-1)\nmerge(a, 0, n-1, 2n-1)','Θ(n). Câu b: KHÔNG, vì nếu dựng được trong O(n) thì ghép với câu a ta sắp được mảng Comparable trong O(n), trái cận dưới Ω(n log n).'],
+['Tìm số 1 đầu tiên (f25)','Mảng sắp chỉ gồm 0 và 1, có cả hai.','Bất biến a[lo]=0, a[hi]=1.','Tìm nhị phân.','lo=0; hi=n-1\nwhile hi > lo+1:\n    mid = lo + (hi-lo)/2\n    if a[mid]==0: lo=mid else hi=mid\nreturn hi','Θ(log n), bộ nhớ Θ(1).'],
+['Cặp cam–đen kề nhau (s25)','a[0] cam, a[n−1] đen, màu xen kẽ bất kỳ. Tìm i: a[i] cam, a[i+1] đen trong O(log n).','Bất biến a[lo] cam, a[hi] đen nên giữa chúng chắc chắn có điểm chuyển.','Tìm nhị phân, không cần mảng có thứ tự.','lo=0; hi=n-1\nwhile hi-lo > 1:\n    mid=(lo+hi)>>>1\n    if a[mid]==CAM: lo=mid else hi=mid\nreturn lo','Θ(log n), Θ(1).'],
+['Hiệu đối xứng (s24)','Hai mảng sắp n phần tử phân biệt, đếm phần tử chỉ thuộc một mảng. O(n), O(1) bộ nhớ.','Hai con trỏ.','Duyệt song song như merge.','i=j=c=0\nwhile i<n and j<n:\n    if a[i]<b[j]: c++; i++\n    elif a[i]>b[j]: c++; j++\n    else: i++; j++\nreturn c + (n-i) + (n-j)','Θ(n), Θ(1).'],
+['Xếp lịch môn học','n môn, quan hệ tiên quyết. Học hết được không, theo thứ tự nào?','Đỉnh = môn, cạnh b→a nếu b là tiên quyết của a. Danh sách kề.','Sắp xếp tô pô; có chu trình thì không được.','Kahn: q = đỉnh indegree 0\nlặp: v=q.dequeue(); order.add(v)\n     for w in adj[v]: if --in[w]==0: q.enqueue(w)\nreturn |order|==n','Θ(V+E).'],
+['Đường đi Hamilton / thứ tự tô pô duy nhất trên DAG','DAG có đường đi qua mọi đỉnh đúng một lần không?','Đồ thị cho sẵn.','Lấy thứ tự tô pô, kiểm tra mọi cặp liên tiếp đều có cạnh. Điều này cũng tương đương thứ tự tô pô là duy nhất.','o = topological(G)\nfor i in 0..V-2:\n    if !hasEdge(o[i], o[i+1]): return false\nreturn true','Θ(V+E).'],
+['Đường ngắn nhất từ tập S tới tập T','Trọng số dương, cần O(E log V).','Thêm siêu nguồn nối trọng số 0 tới S, hoặc nạp cả S vào PQ.','Dijkstra đa nguồn, dừng khi lấy ra đỉnh đầu tiên thuộc T.','for s in S: dist[s]=0; pq.insert(s,0)\nwhile pq:\n    v=pq.delMin(); if v in T: return dist[v]\n    relax mọi cạnh của v','O(E log V), Θ(V+E).'],
+['Đường đi trên lưới N×N số dương','Từ (0,0) đến (N−1,N−1), tổng nhỏ nhất. (a) đi 4 hướng, (b) chỉ phải/xuống.','Đỉnh = ô, trọng số nằm ở đỉnh đích của cạnh.','(a) Dijkstra. (b) Đồ thị là DAG nên relax theo hàng.','(b) for i, for j:\n    d[i][j] = a[i][j] + min(d[i-1][j], d[i][j-1])','(a) Θ(N² log N). (b) Θ(N²).'],
+['Cạnh khó trong MST','Tìm các cạnh mà xóa đi làm tăng trọng số MST, O(E log E).','Đồ thị liên thông, có thể trùng trọng số.','Kruskal xử lý từng nhóm cùng trọng số: trên đồ thị các thành phần UF, cạnh của nhóm là cạnh khó khi nó là CẦU (DFS tìm cầu).','for mỗi nhóm trọng số w:\n    dựng đồ thị tạm: đỉnh = uf.find, cạnh = cạnh nhóm nối 2 gốc khác nhau\n    tìm cầu bằng DFS low-link → cạnh khó\n    union toàn nhóm','O(E log E).'],
+['Cân bằng ngọt của bánh (Jesse and Cookies)','Lặp: lấy hai bánh ít ngọt nhất m1, m2, tạo bánh m1+2·m2 đến khi mọi bánh ≥ K.','Đa tập số.','Min-heap.','dựng min-heap\nwhile min < K:\n    if size < 2: return -1\n    a=delMin(); b=delMin(); insert(a+2b); dem++','O(n log n).']];
+const T=(h,r)=>table(h,r);
+const SORT_TBL=T(['Thuật toán','Tốt nhất','Trung bình','Tồi nhất','Bộ nhớ thêm','Tại chỗ','Ổn định'],[
+['Selection','~n²/2','~n²/2','~n²/2 (~n đổi chỗ)','1','✓','✗'],['Insertion','n−1 (đã sắp)','~n²/4','~n²/2','1','✓','✓'],['Mergesort','~½n log n','~n log n','~n log n','n (đệ quy log n)','✗','✓'],
+['Quicksort','~n log n','~1.39 n log n','~n²/2','log n (tồi nhất n)','✓','✗'],['3-way quicksort','n (khóa bằng nhau)','Θ(entropy·n)','Θ(n²)','log n','✓','✗'],['Heapsort','Θ(n) nếu mọi khóa bằng nhau, còn lại Θ(n log n)','~2n log n','~2n log n','1','✓','✗']]);
+const ST_TBL=T(['Bảng tra cứu','search','insert','delete','Thao tác thứ tự'],[['Danh sách không sắp','n','n','n','✗'],['Mảng sắp + tìm nhị phân','log n','n','n','✓'],['BST (tồi nhất / TB)','n / log n','n / log n','n / √n','✓'],['Cây đỏ đen, AVL, 2-3','log n','log n','log n','✓'],['Băm separate chaining','n (kỳ vọng 1)','n (kỳ vọng 1)','n (kỳ vọng 1)','✗'],['Băm linear probing','n (kỳ vọng 1)','n (kỳ vọng 1)','n (kỳ vọng 1)','✗']]);
+const GR_TBL=T(['Thuật toán','Dùng khi','Thời gian','Bộ nhớ thêm'],[['DFS','liên thông, chu trình, tô pô','V+E','V'],['BFS','ít cạnh nhất (không trọng số)','V+E','V'],['Tô pô (DFS/Kahn)','DAG, thứ tự phụ thuộc','V+E','V'],['Kruskal','MST, đồ thị thưa, phân cụm','E log E','V+E'],['Prim lazy / eager','MST','E log E / E log V','E / V'],['Dijkstra (binary heap)','trọng số ≥ 0','E log V','V'],['Relax theo tô pô','DAG, cho phép âm, đường dài nhất','V+E','V'],['Bellman-Ford','có cạnh âm, phát hiện chu trình âm','V·E tồi nhất','V']]);
+const note=h=>`<div class="note">${h}</div>`;
+const card=(t,h)=>`<div class="card"><h3 style="margin-top:0">${t}</h3>${h}</div>`;
+const add=(m,h)=>{const d=el('div',{},h);m.append(d);return d};
+
+function growthChart(m){
+  const box=add(m,`<div class="card"><h3 style="margin-top:0">Các bậc tăng trưởng so với nhau</h3><div class="row"><label>n = <input type="range" id="gn" min="4" max="64" value="16"></label><b id="gv" class="mono"></b></div><div class="go"></div></div>`);
+  const fs=[['1',n=>1],['log n',Math.log2],['n',n=>n],['n log n',n=>n*Math.log2(n)],['n²',n=>n*n],['n³',n=>n**3],['2ⁿ',n=>2**n]];
+  const draw=()=>{const n=+$('#gn',box).value;$('#gv',box).textContent=n;const max=Math.log2(2**n+1);
+    $('.go',box).innerHTML=fs.map(([k,f])=>{const v=f(n);return `<div style="display:grid;grid-template-columns:70px 1fr 110px;gap:8px;align-items:center;margin:4px 0"><b class="mono">${k}</b><div style="background:var(--sunk);border-radius:5px"><div style="height:14px;border-radius:5px;background:var(--accent);width:${Math.max(1,Math.log2(v+1)/max*100)}%"></div></div><span class="mono" style="text-align:right">${v>1e9?v.toExponential(1):Math.round(v).toLocaleString('vi')}</span></div>`}).join('')+'<small style="color:var(--muted)">Độ dài thanh theo thang logarit.</small>'};
+  $('#gn',box).oninput=draw;draw();
+}
+function loopLab(m){
+  const L=[
+   ['for (i=10; i<n+5; i+=2) op();',n=>{let c=0;for(let i=10;i<n+5;i+=2)c++;return c},n=>n/2,'~ n/2, Θ(n)'],
+   ['for (i=1; i<=n*n*n; i*=2) op();',n=>{let c=0;for(let i=1;i<=n*n*n;i*=2)c++;return c},n=>3*Math.log2(n),'~ 3 log₂n, Θ(log n)'],
+   ['for (i=0;i<n;i++)\n  for (j=0;j<100;j++) op();',n=>100*n,n=>100*n,'~ 100n, Θ(n)'],
+   ['for (i=0; i*i<n; i++)\n  for (j=1; j<n; j*=3) op();',n=>{let c=0;for(let i=0;i*i<n;i++)for(let j=1;j<n;j*=3)c++;return c},n=>Math.sqrt(n)*Math.log(n)/Math.log(3),'~ √n·log₃n'],
+   ['for (i=0;i<n;i++)\n  for (j=1;j<n;j*=2) op();',n=>{let c=0;for(let i=0;i<n;i++)for(let j=1;j<n;j*=2)c++;return c},n=>n*Math.log2(n),'~ n log₂n'],
+   ['for (i=0;i<n;i++)\n for (j=0;j<100;j++)\n  for (k=0;k<n;k++)\n   for (l=k;l<n;l++) op();',n=>50*n*n*(n+1),n=>50*n**3,'~ 50n³, Θ(n³)'],
+   ['for (i=n*n; i>1; i/=2)\n  for (j=0;j<i;j++) op();',n=>{let c=0;for(let i=n*n;i>1;i=Math.floor(i/2))c+=i;return c},n=>2*n*n,'~ 2n², Θ(n²)'],
+   ['for (n2=n; n2>0; n2/=2)\n  for (i=0;i<n2;i++) op();',n=>{let c=0;for(let k=n;k>0;k=Math.floor(k/2))c+=k;return c},n=>2*n,'~ 2n, Θ(n)']];
+  const box=add(m,`<div class="card"><h3 style="margin-top:0">Phòng thí nghiệm vòng lặp (precept 1 và đề cũ)</h3><p>Đoán trước, rồi đổi n để đếm thật và so với công thức.</p><div class="row"><select id="lp" aria-label="Đoạn code">${L.map((l,i)=>`<option value="${i}">Đoạn ${i+1}</option>`).join('')}</select><label>n = <select id="ln">${[8,16,64,128,256,512].map(x=>`<option${x===64?' selected':''}>${x}</option>`).join('')}</select></label></div><pre><code></code></pre><div class="lo"></div></div>`);
+  const draw=()=>{const l=L[+$('#lp',box).value],n=+$('#ln',box).value,c=l[1](n);$('code',box).textContent=l[0];
+    $('.lo',box).innerHTML=`<p>Đếm thật: <b class="mono">${c.toLocaleString('vi')}</b> lần. Công thức xấp xỉ: <b class="mono">${Math.round(l[2](n)).toLocaleString('vi')}</b> (tỉ số ${(c/l[2](n)).toFixed(3)}).</p><details><summary>Đáp án bậc tăng trưởng</summary><p>${l[3]}</p></details>`};
+  box.addEventListener('change',draw);draw();
+}
+
+const PAGES=[
+['tong-quan','Tổng quan đề thi','Bắt đầu',m=>{
+ add(m,`<p class="lead">Tổng hợp từ đề cương, 12 bộ bài theo chủ đề, đề giữa kì COS226 (s23 đến f25) và đề giữa kì 2026 nhóm 9.</p>
+ <div class="grid">${card('Cấu trúc đề','Giống đề giữa kì nhưng dài hơn, thêm 1–2 bài <b>thiết kế thuật toán ứng dụng</b>. Lớp UET.CS (3 TC): <b>75 phút</b>. Lớp INT (4 TC): <b>90 phút</b>.')}
+ ${card('Mức độ thành thạo','Nhớ + Hiểu <b>60%</b><br>Áp dụng <b>30%</b><br>Phân tích <b>10%</b>')}
+ ${card('Quy tắc ăn điểm','Bài ứng dụng mặc định cần lời giải <b>tốt nhất</b>. Được dùng mọi cấu trúc đã học (cả UF) mà không phải viết lại, trừ khi đề yêu cầu viết chính thuật toán đó.')}</div>
+ <h2>Khung trả lời bài ứng dụng</h2><ol><li><b>Mô hình hóa:</b> đỉnh là gì, cạnh là gì, trọng số, lưu bằng cách nào.</li><li><b>Ý tưởng:</b> 1–2 dòng.</li><li><b>Mã giả:</b> rõ nghĩa là được, ví dụ <code>M = min(a[])</code>.</li><li><b>Đánh giá:</b> thời gian và bộ nhớ.</li></ol><h2>Checklist đề cương</h2>`);
+ const items=['Tính số lần thực hiện một phép toán trong đoạn code; phân biệt ~, O, Θ, Ω','Đánh giá bộ nhớ của cấu trúc dữ liệu','Stack, Queue: API, cài bằng mảng và danh sách liên kết','Selection, insertion, merge, quick, heapsort: chạy tay, độ phức tạp, stable, in-place','Chọn thuật toán sort theo dạng dữ liệu (đã sắp, ngược, gần sắp, ít khóa)','Priority queue bằng heap trên mảng','BST: search, insert, delete, size, height, rank, select, min, max','Cây cân bằng: insert, search (AVL hoặc 2-3 / đỏ đen)','Bảng băm: linear probing, separate chaining, tỉ lệ N/M','3 cách cài đồ thị; DFS, BFS; thành phần liên thông; sắp xếp tô pô','MST: Kruskal và Prim','Đường đi ngắn nhất: chọn Dijkstra / tô pô / Bellman-Ford','Viết mã giả, chứng minh đúng và đánh giá thuật toán mới'];
+ const saved=store.get('check',{});const bx=add(m,`<div class="card check"><b class="pg"></b>${items.map((t,i)=>`<label><input type="checkbox" id="ck${i}" data-i="${i}" ${saved[i]?'checked':''}> ${t}</label>`).join('')}</div>`);
+ const up=()=>$('.pg',bx).textContent=`Đã nắm ${$$('input:checked',bx).length}/${items.length}`;bx.onchange=e=>{saved[e.target.dataset.i]=e.target.checked;store.set('check',saved);up()};up();
+ add(m,`<h2>Bảng tra nhanh</h2><h3>Sắp xếp (log cơ số 2, số so sánh)</h3>${SORT_TBL}<h3>Bảng tra cứu</h3>${ST_TBL}<h3>Đồ thị</h3>${GR_TBL}`)}],
+['do-phuc-tap','Độ phức tạp','Nền tảng',m=>{
+ add(m,`<div class="grid">${card('Ký hiệu ~','f ~ g khi f/g → 1. <b>Giữ hệ số</b> của số hạng trội: 2n² + 5n ~ 2n².')}${card('O, Θ, Ω','O: cận trên. Ω: cận dưới. Θ: đúng bậc. Bỏ hệ số. Trong bài thi hiểu theo nghĩa toán học chính xác.')}${card('Tốt / tồi / trung bình','Là loại đầu vào, độc lập với O/Θ/Ω. Có thể nói "tốt nhất là Θ(n)".')}${card('Khấu hao','Tổng chi phí tồi nhất của n thao tác chia n. Mảng gấp đôi: push khấu hao Θ(1).')}</div>
+ <h2>Tổng cần thuộc</h2>${T(['Tổng','Xấp xỉ'],[['1+2+…+n','~n²/2'],['1+2+4+…+n','~2n'],['n + n/2 + n/4 + …','~2n'],['log 1 + log 2 + … + log n','~n log n'],['1 + 1/2 + … + 1/n','~ln n'],['Số bộ ba chọn từ n','~n³/6']])}
+ <h2>Bộ nhớ (Java 64-bit)</h2>${T(['Thành phần','Byte'],[['boolean / char / int / double','1 / 2 / 4 / 8'],['tham chiếu','8'],['header đối tượng','16'],['lớp trong non-static (thêm)','8'],['mảng','24 + n × cỡ phần tử'],['làm tròn','bội của 8'],['Nút danh sách liên kết (lớp trong)','16+8+8+8 = 40']])}
+ <p>Cây dùng nút liên kết, mảng, danh sách kề: bộ nhớ tuyến tính theo số phần tử (V+E). Ma trận kề: bậc hai theo V.</p>`);
+ growthChart(m);loopLab(m)}],
+['stack-queue','Stack và Queue','Cấu trúc dữ liệu',m=>{
+ add(m,`<div class="grid">${card('Stack (LIFO)','<code>push, pop, isEmpty, size</code>. Dùng cho: ngoặc, undo, DFS, tính biểu thức.')}${card('Queue (FIFO)','<code>enqueue, dequeue, isEmpty, size</code>. Dùng cho: BFS, hàng chờ, lịch xử lý.')}</div>`);
+ simStackQueue(m);simBrackets(m)}],
+['union-find','Union-Find','Cấu trúc dữ liệu',m=>{add(m,note('Đề cương: không bắt buộc học cho thi cuối kì nhưng <b>được dùng</b> trong lời giải (rất hữu ích cho Kruskal, phân cụm, liên thông động).'));simUF(m)}],
+['sap-xep','Sắp xếp','Thuật toán',m=>{
+ add(m,`${SORT_TBL}<div class="grid">${card('Đã sắp / gần sắp','Insertion sort: tuyến tính.')}${card('Sắp ngược','Selection nhanh hơn insertion. Merge, heap vẫn n log n. Quick không tráo: n².')}${card('Nhiều khóa trùng','3-way quicksort. Mọi khóa bằng nhau: insertion n−1 so sánh.')}${card('Cần ổn định + đảm bảo','Mergesort.')}${card('Bộ nhớ O(1) + đảm bảo n log n','Heapsort.')}${card('Ngẫu nhiên, ưu tiên tốc độ','Quicksort có tráo ngẫu nhiên (tránh trường hợp xấu nhất).')}</div><h2>Mô phỏng từng bước</h2><p class="lead">Nhấn vào khung mô phỏng rồi dùng phím ← → để đi từng bước.</p>`);
+ simSort(m,'selection','Selection sort','<p>Luôn ~n²/2 so sánh, ≤ n đổi chỗ, không phụ thuộc đầu vào. Bất biến: a[0..i] là i+1 phần tử nhỏ nhất, đúng vị trí.</p>');
+ simSort(m,'insertion','Insertion sort','<p>Số đổi chỗ = số nghịch thế K; số so sánh từ K đến K+n−1. Bất biến: a[0..i] có thứ tự (chưa chắc đúng vị trí cuối).</p>');
+ simSort(m,'merge','Mergesort (top-down)','<p>~½n log n đến ~n log n so sánh, ~6n log n truy cập mảng. Bộ nhớ phụ Θ(n). Cải tiến: insertion sort cho đoạn ≤ 7–10; bỏ merge khi a[mid] ≤ a[mid+1] (mảng đã sắp thành tuyến tính).</p>');
+ simSort(m,'quick','Quicksort (2-way)','<p>Phần tử bằng pivot vẫn dừng con trỏ: nhờ đó mảng toàn khóa bằng nhau chia đôi đều. Đã sắp và không tráo: ~n²/2.</p>');
+ simSort(m,'heap','Heapsort','<p>Dựng heap &lt; 2n so sánh, giai đoạn lấy max ≤ 2n log n. Tại chỗ, không ổn định, kém locality.</p>');
+ const race=add(m,`<h2>Đua thuật toán: đếm thật số so sánh</h2><div class="card"><div class="row"><label>n <select id="rn">${[20,100,200].map(x=>`<option${x===100?' selected':''}>${x}</option>`).join('')}</select></label><label>Dữ liệu <select id="rk"><option value="r">ngẫu nhiên</option><option value="s">đã sắp</option><option value="v">sắp ngược</option><option value="g">gần sắp</option><option value="f">3 giá trị</option></select></label></div><div class="ro"></div></div>`);
+ const run=()=>{const n=+$('#rn',race).value,k=$('#rk',race).value;let a=Array.from({length:n},(_,i)=>i+1);if(k==='v')a.reverse();if(k==='r')a.sort(()=>Math.random()-.5);if(k==='g')for(let i=3;i<n;i+=7)[a[i],a[i-1]]=[a[i-1],a[i]];if(k==='f')a=a.map(()=>1+Math.floor(Math.random()*3));
+   const res=Object.keys(SNAME).map(x=>{const r=sortFrames(x,a);return[SNAME[x],r.cmp,r.ex]}),mx=Math.max(...res.map(r=>r[1]));
+   $('.ro',race).innerHTML=res.map(r=>`<div style="display:grid;grid-template-columns:90px 1fr 150px;gap:8px;align-items:center;margin:5px 0"><b>${r[0]}</b><div><div style="height:14px;border-radius:5px;background:var(--accent);width:${r[1]/mx*100}%"></div></div><span class="mono" style="text-align:right;font-size:12px">${r[1]} ss · ${r[2]} đổi</span></div>`).join('')};
+ race.addEventListener('change',run);run();
+ add(m,'<h2>Tìm kiếm nhị phân</h2>');simBinary(m)}],
+['heap','Priority queue và heap','Cấu trúc dữ liệu',m=>{add(m,'<p class="lead">API: <code>insert, max, delMax, size</code> (hoặc bản min). Max-heap là cây nhị phân đầy đủ lưu trong mảng, cha ≥ con. Muốn giữ k phần tử lớn nhất trong n: dùng <b>min</b>-heap cỡ k, O(n log k).</p>');simHeap(m)}],
+['bst','Cây nhị phân tìm kiếm','Cấu trúc dữ liệu',m=>{add(m,`<p class="lead">Map/Set: <code>put, get, delete, contains, size</code> và nhóm có thứ tự <code>min, max, floor, ceiling, rank, select, keys(lo,hi)</code>.</p><pre>height(x) = x == null ? -1 : 1 + max(height(x.left), height(x.right))\nsize(x)   = x == null ?  0 : x.size\nrank(k,x): k &lt; x.key → rank(k, x.left)\n           k &gt; x.key → 1 + size(x.left) + rank(k, x.right)\n           else      → size(x.left)\nselect(x,r): t = size(x.left)\n           r &lt; t → select(x.left, r);  r &gt; t → select(x.right, r-t-1);  else x\nfloor(k,x): k == x.key → x;  k &lt; x.key → floor(k, x.left)\n           else t = floor(k, x.right); return t != null ? t : x</pre>`);simBST(m)}],
+['can-bang','Cây đỏ đen (2-3)','Cấu trúc dữ liệu',m=>{add(m,`<p class="lead">Đề cương cho chọn AVL hoặc 2-3 / đỏ đen; trang này theo LLRB như giáo trình.</p><div class="grid">${card('Cây 2-3','Nút 2 (1 khóa, 2 con) hoặc nút 3 (2 khóa, 3 con), mọi lá cùng độ sâu. Chèn tạo 4-node tạm thì đẩy khóa <b>giữa</b> lên. Cao từ log₃n đến log₂n.')}${card('Đổi sang LLRB','Nút 3 = hai nút nối bằng link đỏ nghiêng trái. Gộp link đỏ lại được đúng cây 2-3 (tương ứng 1–1).')}${card('3 thao tác sửa','<b>rotateLeft</b>: đỏ bên phải.<br><b>rotateRight</b>: hai đỏ liên tiếp bên trái.<br><b>flipColors</b>: hai con đều đỏ.')}</div><pre>Node rotateLeft(Node h):\n    x = h.right\n    h.right = x.left\n    x.left = h\n    x.color = h.color\n    h.color = RED\n    return x</pre>`);simRB(m)}],
+['bang-bam','Bảng băm','Cấu trúc dữ liệu',m=>{add(m,'<p class="lead">Hàm băm tốt: tính nhanh, phân bố đều, khóa bằng nhau cho cùng mã. Java: <code>(key.hashCode() &amp; 0x7fffffff) % M</code>. <code>hashCode()</code> luôn trả 17 là hợp lệ nhưng mọi thao tác thành Θ(n).</p>');simHash(m);add(m,'<h2>So với cây cân bằng</h2>'+ST_TBL)}],
+['do-thi','Đồ thị: DFS, BFS, tô pô','Thuật toán',m=>{
+ add(m,`${T(['Cách lưu','Bộ nhớ','Có cạnh v–w?','Duyệt kề v','Hợp với'],[['Danh sách cạnh','E','E','E','Kruskal, Bellman-Ford'],['Ma trận kề','V²','1','V','đồ thị dày, V nhỏ'],['Danh sách kề','V+E','deg v','deg v','đồ thị thưa (mặc định)']])}<div class="grid">${card('DFS','Đệ quy/stack. Đi sâu. Tìm liên thông, chu trình, tô pô. <b>Không</b> cho đường ngắn nhất.')}${card('BFS','Queue. Đi theo lớp. Cho đường ít cạnh nhất từ nguồn.')}${card('Vì sao đúng?','DFS/BFS đánh dấu mỗi đỉnh đúng một lần và xét mỗi cạnh tối đa 2 lần → Θ(V+E).')}</div>`);
+ simRepr(m);simGraph(m,'Duyệt đồ thị vô hướng',[['dfs','DFS'],['bfs','BFS'],['cc','Thành phần liên thông']],G_U,'0','',[['Nhiều thành phần',{g:'0-6, 0-2, 0-5, 2-3, 6-3, 5-10, 10-3, 7-8, 7-11, 8-11, 8-4, 1-4, 1-8, 1-11, 9'}]]);
+ simGraph(m,'Sắp xếp tô pô (đồ thị có hướng)',[['topo','DFS đảo postorder'],['kahn','Kahn (bậc vào)']],'0-1, 0-5, 0-2, 3-5, 3-2, 3-4, 3-6, 5-2, 6-0, 6-4, 1-4','0','',[['Có chu trình',{g:'0-1, 1-2, 2-3, 3-1, 3-4'}]])}],
+['mst','Cây bao trùm nhỏ nhất','Thuật toán',m=>{
+ add(m,`<div class="grid">${card('Tính chất lát cắt','Với mọi cách chia đỉnh thành 2 phần, cạnh nhẹ nhất nối hai phần thuộc một MST. Đây là lý do Prim và Kruskal đúng.')}${card('Tính chất chu trình','Trong mỗi chu trình, cạnh nặng nhất (duy nhất) không thuộc MST.')}${card('Hay hỏi','Cộng/nhân (dương) mọi trọng số: MST không đổi. Trọng số phân biệt → MST duy nhất. Cây bao trùm LỚN nhất: đảo dấu trọng số.')}</div>`);
+ simGraph(m,'Prim và Kruskal',[['kruskal','Kruskal'],['prim','Prim (lazy)']],G_W,'A','<p>Kruskal Θ(E log E). Prim lazy Θ(E log E), eager Θ(E log V). Bộ nhớ Θ(V+E).</p>',[['Bài 4.3 (8 đỉnh)',{g:G_W,s:'A'}]])}],
+['duong-di','Đường đi ngắn nhất','Thuật toán',m=>{
+ add(m,`<h2 style="margin-top:0">Chọn thuật toán</h2>${T(['Đồ thị','Dùng','Thời gian'],[['Không trọng số (hoặc bằng nhau)','BFS','V+E'],['DAG (kể cả âm)','relax theo thứ tự tô pô','V+E'],['Trọng số không âm','Dijkstra','E log V'],['Có cạnh âm, có chu trình','Bellman-Ford','V·E'],['Có chu trình âm đến được','không tồn tại đáp số','–']])}${note('Cộng một hằng số vào mọi cạnh <b>có thể làm đổi</b> đường đi ngắn nhất, vì đường nhiều cạnh bị cộng nhiều hơn. Đường dài nhất trên DAG: đảo dấu trọng số.')}`);
+ simGraph(m,'Dijkstra, tô pô, Bellman-Ford',[['dijkstra','Dijkstra'],['dag','Relax theo tô pô (DAG)'],['bf','Bellman-Ford']],G_DAG,'0','<p>Bất biến Dijkstra: đỉnh đã lấy khỏi PQ có distTo tối ưu (cần trọng số ≥ 0). Đường đi lấy bằng cách lần ngược edgeTo[].</p>',[['Cạnh âm làm Dijkstra sai',{alg:'dijkstra',g:'0-1:4, 0-2:5, 2-1:-3, 1-3:2',s:'0'}],['Chu trình âm',{alg:'bf',g:'0-1:4, 1-2:-6, 2-1:3, 2-3:2',s:'0'}],['A → H',{alg:'dijkstra',g:G_W.split(', ').flatMap(e=>{const[a,w]=e.split(':'),[u,v]=a.split('-');return[e,`${v}-${u}:${w}`]}).join(', '),s:'A'}]]);
+ add(m,note('Preset <b>A → H</b> là đồ thị bài 4.3 (vô hướng) nên mỗi cạnh được nhập theo cả hai chiều. Đáp số: A → C → G → F → H, độ dài 18.'))}],
+['ung-dung','Bài toán ứng dụng','Luyện đề',m=>{
+ add(m,`<p class="lead">Tự làm trước theo 4 bước, rồi mở lời giải.</p>${T(['Đề bài nói…','Nghĩ đến…'],[['nối mọi điểm, tổng chi phí nhỏ nhất','MST'],['ít bước nhất, lan truyền','BFS (đa nguồn)'],['chi phí nhỏ nhất từ A đến B','Dijkstra / tô pô / Bellman-Ford'],['phụ thuộc, tiên quyết, thứ tự','sắp xếp tô pô'],['nhóm, liên thông, gộp dần','DFS hoặc Union-Find'],['lấy lớn nhất/nhỏ nhất liên tục','heap'],['tra theo khóa, đếm tần suất','bảng băm'],['gần nhất, trong khoảng, thứ hạng','cây cân bằng'],['O(log n) trên mảng','tìm nhị phân']])}`);
+ APPS.forEach((a,i)=>add(m,`<div class="q"><span class="badge">Bài ${i+1}</span><h3>${a[0]}</h3><p>${a[1]}</p><textarea rows="2" id="ap${i}" placeholder="Nháp ý tưởng của bạn" aria-label="Nháp bài ${i+1}"></textarea><details><summary>Lời giải mẫu</summary><p><b>Mô hình hóa:</b> ${a[2]}</p><p><b>Ý tưởng:</b> ${a[3]}</p><pre><code>${esc(a[4])}</code></pre><p><b>Độ phức tạp:</b> ${a[5]}</p></details></div>`));
+ add(m,`<h2>Bài tổng hợp đồ thị (bộ Samsung)</h2><div class="q"><b>Chu trình Euler / Hamilton trên 4 tập cạnh</b><details><summary>Đáp án</summary><p>Euler cần mọi đỉnh bậc chẵn và các cạnh liên thông. Đồ thị 1, 3, 4 mọi đỉnh bậc 3 → không có Euler. Đồ thị 2 bậc chẵn hết → <b>có Euler</b>. Hamilton: đồ thị <b>1, 3, 4 có</b> (ví dụ đồ thị 1: 0-1-3-6-7-4-8-5-9-2-0); đồ thị 2 không.</p></details></div>
+ <div class="q"><b>Vì sao đánh số theo khoảng cách BFS không cho thứ tự tô pô?</b><details><summary>Đáp án</summary><p>Phản ví dụ: 0→1, 0→2, 2→1. BFS cho khoảng cách 1 và 2 bằng nhau nên có thể xếp 1 trước 2, trái cạnh 2→1.</p></details></div>
+ <div class="q"><b>Có bao nhiêu đồ thị?</b><details><summary>Đáp án</summary><p>Vô hướng đơn, V đỉnh, E cạnh: C(V(V−1)/2, E). Có hướng không cạnh song song (cho phép khuyên): 2^(V²).</p></details></div>`)}],
+['de-thi','Đề thi mẫu','Luyện đề',m=>{
+ const tabs=[['Giữa kì 2026 (nhóm 9)',h=>{add(h,note('Đề gốc 30 phút, không tài liệu. Câu 2 (công thức) và hình ở câu 9 không trích được từ file, nên câu 2 gốc được bỏ và câu 9 dùng heap thay thế. Đáp án do trang này soạn, không phải đáp án chính thức.'));SortMatch(h,'Câu 8: nhận dạng thuật toán trên mảng 8 phần tử',[6,2,8,4,1,7,3,5],[[1,2,4,6,8,7,3,5],[1,2,8,4,6,7,3,5],[2,6,4,8,1,7,3,5],[3,2,5,4,1,6,7,8],[8,5,7,4,1,6,3,2]]);add(h,'<p class="lead">Cột (3) cũng là một bước của insertion sort, nhưng cột (1) chỉ có thể là insertion, nên (3) là mergesort.</p>');Quiz(h,M26,{min:30,id:'m26'})}],
+  ['Cuối kì mô phỏng',h=>{add(h,note('Đề luyện soạn theo cấu trúc trong đề cương (nhận biết → áp dụng → thiết kế). Đây không phải đề thật.'));Quiz(h,MOCK,{min:75,id:'mock'});add(h,'<h3>Kèm một câu nhận dạng sắp xếp</h3>');const s=add(h,'');randomSortMatch(s)}],
+  ['Kho câu hỏi COS226',h=>Quiz(h,COS,{id:'cos'})],
+  ['Nhận dạng 5 thuật toán',h=>{add(h,note('Mẹo: <b>Selection</b>: đầu mảng đúng hệt kết quả, phần sau gần như gốc. <b>Insertion</b>: đầu có thứ tự, phần sau y nguyên gốc. <b>Mergesort</b>: từng khối đã sắp. <b>Quicksort</b>: phần tử đầu (pivot) chia mảng nhỏ/lớn. <b>Heapsort</b>: đầu mảng là heap (số lớn lên đầu), đuôi là các số lớn nhất đã đúng chỗ.'));const b=el('button',{class:'pri'},'Sinh đề ngẫu nhiên mới');h.append(b);const s=add(h,'');b.onclick=()=>randomSortMatch(s);randomSortMatch(s);for(const k in REAL)SortMatch(h,'COS226 '+k+' (24 phần tử)',REAL[k].o,REAL[k].c)}]];
+ const bar=el('div',{class:'row'}),body=el('div');m.append(bar,body);
+ const pick=i=>{players.forEach(s=>s());players=[];$$('button',bar).forEach((b,j)=>b.classList.toggle('on',i===j));body.replaceChildren();tabs[i][1](body)};
+ tabs.forEach((t,i)=>{const b=el('button',{},t[0]);b.onclick=()=>pick(i);bar.append(b)});pick(0)}]];
+
+const nav=$('#nav');nav.innerHTML='<b>Ôn thi Cấu trúc dữ liệu &amp; giải thuật</b>';
+let grp='';for(const p of PAGES){if(p[2]!==grp){grp=p[2];nav.append(el('small',{},grp))}nav.append(el('a',{href:'#'+p[0],'data-id':p[0]},p[1]))}
+function route(){
+  const id=location.hash.slice(1),p=PAGES.find(x=>x[0]===id)||PAGES[0];
+  players.forEach(s=>s());players=[];const m=$('#main');m.replaceChildren(el('h1',{},p[1]));p[3](m);
+  $$('a',nav).forEach(a=>a.classList.toggle('on',a.dataset.id===p[0]));
+}
+addEventListener('hashchange',()=>{route();scrollTo(0,0)});
+route();
+</script>
